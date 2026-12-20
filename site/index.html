@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Orfeo Wait Mode — Free open-source MIDI piano practice for Windows</title>
+  <meta name="description" content="Orfeo Wait Mode is a free, open-source MIDI piano practice app for Windows. Playback pauses at each note or chord until you play it — on a MIDI keyboard or on-screen keys. A patient, open-source alternative to Synthesia-style practice.">
+  <link rel="canonical" href="https://happygam69.github.io/Orfeo-wait-mode/">
+  <link rel="icon" href="assets/favicon.png" type="image/png">
+  <meta name="theme-color" content="#0d0f13">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Orfeo Wait Mode">
+  <meta property="og:title" content="Orfeo Wait Mode — piano practice that waits for you">
+  <meta property="og:description" content="Free, open-source MIDI piano practice for Windows. Playback pauses at each note or chord until you play it.">
+  <meta property="og:url" content="https://happygam69.github.io/Orfeo-wait-mode/">
+  <meta property="og:image" content="https://happygam69.github.io/Orfeo-wait-mode/assets/og-image.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="Orfeo Wait Mode — piano practice that waits for you. Falling notes, a lit keyboard and a short wait-mode demo caption.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Orfeo Wait Mode — piano practice that waits for you">
+  <meta name="twitter:description" content="Free, open-source MIDI piano practice for Windows. Playback pauses at each note or chord until you play it.">
+  <meta name="twitter:image" content="https://happygam69.github.io/Orfeo-wait-mode/assets/og-image.png">
+
+  <link rel="stylesheet" href="styles.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Orfeo Wait Mode",
+    "operatingSystem": "Windows 10, Windows 11",
+    "applicationCategory": "EducationalApplication",
+    "applicationSubCategory": "Music Practice",
+    "description": "Free, open-source MIDI piano practice app for Windows. Playback pauses at each note or chord until you play it, on a MIDI keyboard or on-screen keys.",
+    "softwareVersion": "1.8.3-waitmode",
+    "downloadUrl": "https://github.com/happygam69/Orfeo-wait-mode/releases/latest",
+    "codeRepository": "https://github.com/happygam69/Orfeo-wait-mode",
+    "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    },
+    "isAccessibleForFree": true
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#top" aria-label="Orfeo Wait Mode home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></svg>
+        </span>
+        <span>Orfeo <strong>Wait Mode</strong></span>
+      </a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="#wait-mode">Wait Mode</a>
+        <a href="#download">Download</a>
+        <a href="#faq">FAQ</a>
+        <a class="nav-github" href="https://github.com/happygam69/Orfeo-wait-mode" rel="noopener">
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+          GitHub
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="wrap hero-copy">
+        <p class="eyebrow"><span class="dot"></span> Free &amp; open source · Windows 10/11</p>
+        <h1>Piano practice that <span class="accent">waits for you.</span></h1>
+        <p class="lede">
+          Orfeo Wait Mode turns any MIDI file into a patient piano lesson. Notes fall toward the keyboard,
+          playback pauses at each note or chord you need to play, and carries on when you play it — on a
+          MIDI keyboard or by clicking the on-screen keys.
+        </p>
+        <div class="cta-row">
+          <a class="button primary" href="https://github.com/happygam69/Orfeo-wait-mode/releases/download/v1.8.3-waitmode/Orfeo-Setup-1.8.3-waitmode.exe">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+            Download for Windows
+          </a>
+          <a class="button secondary" href="https://github.com/happygam69/Orfeo-wait-mode/releases/download/v1.8.3-waitmode/Orfeo-1.8.3-waitmode-portable.exe">Portable build</a>
+          <a class="button ghost" href="https://github.com/happygam69/Orfeo-wait-mode">View source</a>
+        </div>
+        <p class="meta">Version 1.8.3-waitmode · Installer and portable <code>.exe</code> · No account, no telemetry</p>
+
+        <figure class="hero-shot">
+          <img src="assets/waitmode-topbar.png" width="1266" height="667" alt="Orfeo Wait Mode running with falling notes, a lit piano keyboard and the hourglass Wait Mode toggle in the top bar">
+          <figcaption>The <strong>hourglass</strong> toggle sits beside the loop switch in the top bar.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="facts" aria-label="At a glance">
+      <div class="wrap facts-grid">
+        <div><strong>Waits for every note</strong><span>on a MIDI keyboard or on-screen keys</span></div>
+        <div><strong>One hand or both</strong><span>right, left or all notes</span></div>
+        <div><strong>MIDI in, music out</strong><span>MIDI, MusicXML, Guitar Pro, .kar</span></div>
+        <div><strong>Free &amp; private</strong><span>GPL-3.0-or-later · works offline</span></div>
+      </div>
+    </section>
+
+    <section class="section" id="wait-mode">
+      <div class="wrap">
+        <p class="kicker">Wait Mode</p>
+        <h2>Play it, and the music carries on.</h2>
+        <p class="section-lede">
+          Wait Mode is a practice pause built into a full piano-learning and MIDI visualisation app. It waits
+          for the part you're practising, keeps the rest of the arrangement as your accompaniment, and gets
+          out of the way.
+        </p>
+
+        <div class="feature-grid">
+          <article class="feature">
+            <div class="feature-icon" aria-hidden="true">♪</div>
+            <h3>It waits for the right note</h3>
+            <p>Playback pauses just before each note or chord of the part you're practising. Play it on a MIDI keyboard or click the on-screen keys, and the song resumes. The part you play is silent in Orfeo's playback, so you hear yourself over the accompaniment.</p>
+          </article>
+          <article class="feature">
+            <div class="feature-icon" aria-hidden="true">L/R</div>
+            <h3>Both hands, or one at a time</h3>
+            <p>Choose all notes, the right hand or the left hand in <em>Settings › Practice</em>. Hidden tracks and drums are never waited for, and if a chosen hand has no notes in the song, Settings tells you.</p>
+          </article>
+          <article class="feature">
+            <div class="feature-icon" aria-hidden="true">⌘</div>
+            <h3>Chords your way</h3>
+            <p>Count a chord as soon as you play any one of its keys, or require every key to be held together. A wrong key flashes red — and can play a soft, muted thud instead of the wrong note.</p>
+          </article>
+          <article class="feature">
+            <div class="feature-icon" aria-hidden="true">→</div>
+            <h3>Play a little ahead</h3>
+            <p>The play-ahead window is half a second by default. Hit the next note early and the song glides straight to it instead of making you play it twice. Set it to 0 if you'd rather wait for the roll to reach the note.</p>
+          </article>
+          <article class="feature">
+            <div class="feature-icon" aria-hidden="true">◷</div>
+            <h3>Follow your own pace</h3>
+            <p><em>Between the notes</em> (Follow my pace) is off by default. Turn it on and the accompaniment slows and hurries with you, within the slowest (50%) and fastest (180%) pace you choose. Leave it off to keep the chosen tempo.</p>
+          </article>
+          <article class="feature">
+            <div class="feature-icon" aria-hidden="true">♫</div>
+            <h3>More than a wait button</h3>
+            <p>Loop a passage, slow the tempo, transpose, switch hands, use the metronome or step through notes one at a time. Wait Mode works on the GM and Studio engines; the beta Native engine waits and resumes like Pause and keeps your tempo.</p>
+          </article>
+        </div>
+
+        <figure class="shot">
+          <img src="assets/waitmode-settings.png" width="2559" height="1398" loading="lazy" alt="Orfeo Wait Mode options in Settings › Practice: hand scope, chord rule, wrong-note thud, play-ahead window and Follow my pace">
+          <figcaption>Wait Mode settings live in the Settings window (<kbd>Ctrl</kbd> <kbd>,</kbd> → <strong>Practice</strong>), not in the left-hand Setup tab.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section alt" id="who">
+      <div class="wrap split">
+        <div>
+          <p class="kicker">Who it's for</p>
+          <h2>A patient alternative to Synthesia-style practice.</h2>
+          <p class="section-lede">
+            Wait Mode is for anyone learning piano from MIDI files who wants the song to move at their speed.
+            No scoring, no streaks, no subscription, no account — just the music, waiting for your hands.
+          </p>
+        </div>
+        <ul class="check-list">
+          <li><strong>Beginners</strong> learning a new piece note by note, with time to find every key.</li>
+          <li><strong>Returning players</strong> isolating one hand or one tricky passage before joining both hands.</li>
+          <li><strong>Piano teachers</strong> using MIDI files in lessons and letting each student set the pace.</li>
+          <li><strong>MIDI keyboard owners</strong> practising with a real keyboard — or anyone without one, clicking the on-screen keys.</li>
+          <li><strong>Open-source fans</strong> looking for a free MIDI piano practice app they can inspect, share and improve.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" id="download">
+      <div class="wrap">
+        <p class="kicker">Download</p>
+        <h2>Get Orfeo Wait Mode for Windows</h2>
+        <p class="section-lede">
+          Version <strong>1.8.3-waitmode</strong> — Windows 10/11 (x64). Both files are built from the same
+          release; pick the installer for everyday use, or the portable build to run it from a folder or USB stick.
+        </p>
+
+        <div class="download-grid">
+          <a class="download-card recommended" href="https://github.com/happygam69/Orfeo-wait-mode/releases/download/v1.8.3-waitmode/Orfeo-Setup-1.8.3-waitmode.exe">
+            <span class="tag">Recommended</span>
+            <h3>Windows installer</h3>
+            <p>Installs Orfeo Wait Mode with Start Menu and desktop shortcuts. Includes Uninstall in Settings.</p>
+            <span class="filename">Orfeo-Setup-1.8.3-waitmode.exe · 156 MB</span>
+          </a>
+          <a class="download-card" href="https://github.com/happygam69/Orfeo-wait-mode/releases/download/v1.8.3-waitmode/Orfeo-1.8.3-waitmode-portable.exe">
+            <span class="tag subtle">No install</span>
+            <h3>Portable build</h3>
+            <p>A single executable that runs without installing. Handy for trying it out or carrying it on a USB stick.</p>
+            <span class="filename">Orfeo-1.8.3-waitmode-portable.exe · 144 MB</span>
+          </a>
+          <a class="download-card" href="https://github.com/happygam69/Orfeo-wait-mode/releases/latest">
+            <span class="tag subtle">All releases</span>
+            <h3>Release notes &amp; checksums</h3>
+            <p>Find every published version, the full changelog, and <code>SHA256SUMS.txt</code> for verifying your download.</p>
+            <span class="filename">github.com/happygam69/Orfeo-wait-mode/releases</span>
+          </a>
+        </div>
+
+        <div class="callout warning">
+          <h3>Windows SmartScreen &amp; unsigned builds</h3>
+          <p>
+            These community builds aren't code-signed yet, so Windows SmartScreen may show
+            <em>“Windows protected your PC”</em> the first time you run them. Click <strong>More info → Run anyway</strong>.
+            Only download from this page or the GitHub Releases page, and verify the SHA-256 if you want to be sure.
+          </p>
+          <details>
+            <summary>SHA-256 checksums for 1.8.3-waitmode</summary>
+            <div class="hash-grid">
+              <div>
+                <span>Orfeo-Setup-1.8.3-waitmode.exe</span>
+                <code>EAA31C91EE1566772AB3CAE1E87DF58C9FC3697EE8EB7BD623CC4508080F43D0</code>
+              </div>
+              <div>
+                <span>Orfeo-1.8.3-waitmode-portable.exe</span>
+                <code>17D2BC6DBAA8737D595F702A15E3518253D3CDC771EC70B9F8EE18C44C3DD07A</code>
+              </div>
+            </div>
+            <p class="hash-help">In PowerShell: <code>Get-FileHash .\Orfeo-Setup-1.8.3-waitmode.exe -Algorithm SHA256</code> — it should match the value above.</p>
+          </details>
+        </div>
+
+        <p class="fine-print">
+          Automatic updates are disabled in these builds. Use <em>Check for updates</em> in Settings to open the
+          Releases page when you want a newer build. Wait Mode isn't in the official Orfeo app — looking for
+          upstream Orfeo without Wait Mode? Get it from
+          <a href="https://github.com/Squarebow/Orfeo/releases" rel="noopener">SquareBow/Orfeo Releases</a> or
+          <a href="https://orfeo.cc" rel="noopener">orfeo.cc</a>.
+        </p>
+      </div>
+    </section>
+
+    <section class="section alt" id="faq">
+      <div class="wrap narrow">
+        <p class="kicker">FAQ</p>
+        <h2>Questions, answered</h2>
+
+        <details open>
+          <summary>Is Wait Mode in the official Orfeo app?</summary>
+          <p>No. Wait Mode is added on top of upstream Orfeo v1.8.3 and isn't in the official downloads, Microsoft Store build or orfeo.cc. Everything else about Orfeo comes from <a href="https://github.com/Squarebow/Orfeo" rel="noopener">SquareBow/Orfeo</a>, and all credit for Orfeo belongs to SquareBow and its contributors.</p>
+        </details>
+        <details>
+          <summary>Do I need a MIDI keyboard?</summary>
+          <p>No. You can play the notes by clicking the on-screen keyboard with your mouse, or use a hardware MIDI keyboard for true sustain and multi-device support. Wait Mode works with either.</p>
+        </details>
+        <details>
+          <summary>Is it really free?</summary>
+          <p>Yes — free and open source under GPL-3.0-or-later. There's no subscription, no account and no telemetry. MIDI files are processed entirely on your computer, and every sound engine works offline.</p>
+        </details>
+        <details>
+          <summary>Which platforms does this release support?</summary>
+          <p>This release has Windows 10/11 (x64) builds: an installer and a portable executable. Upstream Orfeo also supports macOS and Linux; Wait Mode builds for those platforms aren't part of this release yet.</p>
+        </details>
+        <details>
+          <summary>Does Orfeo Wait Mode need an internet connection?</summary>
+          <p>No. Playing, practising and editing work offline. The app only goes online when you ask it to: downloading optional extra sound sets, opening links, or using <em>Check for updates</em> to open the Releases page. Automatic updates are disabled in these builds.</p>
+        </details>
+        <details>
+          <summary>Where do I report a bug or ask about Wait Mode?</summary>
+          <p>For Wait Mode or anything specific to these builds, use the <a href="https://github.com/happygam69/Orfeo-wait-mode/issues" rel="noopener">project's issues page</a>. For upstream Orfeo itself, use <a href="https://github.com/Squarebow/Orfeo/issues" rel="noopener">upstream's issues</a>.</p>
+        </details>
+        <details>
+          <summary>Can I help improve it?</summary>
+          <p>Yes! Try a build and <a href="https://github.com/happygam69/Orfeo-wait-mode/issues" rel="noopener">report what works and what doesn't</a>, star the repo, share it with someone learning piano, or send a pull request. The source and build instructions are on <a href="https://github.com/happygam69/Orfeo-wait-mode" rel="noopener">GitHub</a>.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section closing">
+      <div class="wrap narrow center">
+        <h2>Ready to practise at your own pace?</h2>
+        <p class="section-lede">Download the Windows build, open a MIDI file and switch Wait Mode on with the hourglass.</p>
+        <div class="cta-row centered">
+          <a class="button primary" href="https://github.com/happygam69/Orfeo-wait-mode/releases/download/v1.8.3-waitmode/Orfeo-Setup-1.8.3-waitmode.exe">Download for Windows</a>
+          <a class="button ghost" href="https://github.com/happygam69/Orfeo-wait-mode">Star on GitHub</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div>
+        <span class="brand footer-brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></svg></span> Orfeo <strong>Wait Mode</strong></span>
+        <p>A community project based on <a href="https://github.com/Squarebow/Orfeo" rel="noopener">Orfeo by SquareBow</a>. Orfeo and its original code are © SquareBow and contributors; Wait Mode changes are © happygam69. Both are released under <a href="https://github.com/happygam69/Orfeo-wait-mode/blob/main/LICENSE.md" rel="noopener">GPL-3.0-or-later</a>.</p>
+      </div>
+      <nav class="footer-links" aria-label="Footer links">
+        <a href="https://github.com/happygam69/Orfeo-wait-mode">GitHub</a>
+        <a href="https://github.com/happygam69/Orfeo-wait-mode/releases">Releases</a>
+        <a href="https://github.com/happygam69/Orfeo-wait-mode/issues">Issues</a>
+        <a href="https://github.com/Squarebow/Orfeo">Upstream Orfeo</a>
+        <a href="https://orfeo.cc/docs">User manual</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

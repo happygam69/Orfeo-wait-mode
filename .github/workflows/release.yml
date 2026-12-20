@@ -118,7 +118,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: >
           gh release create "v$version" --repo "$GITHUB_REPOSITORY"
-          --draft --verify-tag --title "Orfeo $version" --notes-file release-notes.md
+          --draft --verify-tag --title "Orfeo Wait Mode $version" --notes-file release-notes.md
 
   build:
     name: 2. Build (Windows)
@@ -161,6 +161,16 @@ jobs:
           npx electron-builder --win nsis portable --publish always \
             '-c.nsis.artifactName=Orfeo-Setup-${version}.${ext}' \
             '-c.portable.artifactName=Orfeo-${version}-portable.${ext}'
+
+      - name: Upload SHA-256 checksums
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.check.outputs.tag }}
+        run: |
+          version="${TAG#v}"
+          (cd release && sha256sum "Orfeo-Setup-${version}.exe" "Orfeo-${version}-portable.exe" > SHA256SUMS.txt)
+          gh release upload "$TAG" release/SHA256SUMS.txt --clobber --repo "$GITHUB_REPOSITORY"
 
   build-mac:
     name: 2. Build (macOS)
@@ -259,7 +269,7 @@ jobs:
           DRAFT: ${{ inputs.draft }}
         run: |
           set -euo pipefail
-          common=(--repo "$GITHUB_REPOSITORY" --title "Orfeo ${TAG#v}" --notes-file release-notes.md)
+          common=(--repo "$GITHUB_REPOSITORY" --title "Orfeo Wait Mode ${TAG#v}" --notes-file release-notes.md)
           if [ "$DRAFT" = "true" ]; then
             gh release edit "$TAG" "${common[@]}" --draft=true
             echo "### Kept as a draft" >> "$GITHUB_STEP_SUMMARY"

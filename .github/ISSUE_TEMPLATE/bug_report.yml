@@ -1,0 +1,67 @@
+name: Bug report
+description: Something in Orfeo Wait Mode isn't working as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! Please check whether it also happens in upstream Orfeo without Wait Mode — if it does, it may belong on [upstream's issue tracker](https://github.com/Squarebow/Orfeo/issues) instead.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: A clear description of the bug, including what you expected to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open a MIDI file
+        2. Turn Wait Mode on
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Orfeo Wait Mode version
+      placeholder: "1.8.3-waitmode"
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: "Windows 11 24H2 / Windows 10 22H2"
+    validations:
+      required: true
+  - type: dropdown
+    id: engine
+    attributes:
+      label: Sound engine
+      options:
+        - GM
+        - Studio
+        - Native (beta)
+        - Not sure
+    validations:
+      required: false
+  - type: dropdown
+    id: input
+    attributes:
+      label: How are you playing the notes?
+      options:
+        - MIDI keyboard
+        - On-screen keyboard (mouse)
+        - Both / not sure
+    validations:
+      required: false
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots, screen recording or extra context
+      description: Drag files here or paste links. Please don't attach your private MIDI files unless you're happy to share them.
+    validations:
+      required: false

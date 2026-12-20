@@ -1,5 +1,11 @@
 # Orfeo — Wait Mode
 
+[![Latest release](https://img.shields.io/github/v/release/happygam69/Orfeo-wait-mode?label=release&color=e6ac4d)](https://github.com/happygam69/Orfeo-wait-mode/releases/latest)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-4c9a5e.svg)](LICENSE.md)
+[![Platform: Windows 10/11](https://img.shields.io/badge/platform-Windows%2010%2F11-4c8bf5.svg)](#download)
+[![Tests](https://github.com/happygam69/Orfeo-wait-mode/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/happygam69/Orfeo-wait-mode/actions/workflows/test.yml)
+[![Website](https://img.shields.io/badge/website-happygam69.github.io%2FOrfeo--wait--mode-e6ac4d.svg)](https://happygam69.github.io/Orfeo-wait-mode/)
+
 **Wait Mode**: playback pauses at each note or chord you need to play, and
 carries on when you play it.
 
@@ -8,6 +14,8 @@ carries on when you play it.
 > belongs to SquareBow and its contributors. The official app, manual and
 > downloads live at [Squarebow/Orfeo](https://github.com/Squarebow/Orfeo) and
 > [orfeo.cc](https://orfeo.cc). Wait Mode is not in the official builds.
+
+**[Download for Windows](https://github.com/happygam69/Orfeo-wait-mode/releases/latest)** — installer and portable `.exe` · **[Landing page](https://happygam69.github.io/Orfeo-wait-mode/)** — screenshots, FAQ and checksums
 
 📖 **User manual (upstream Orfeo): [orfeo.cc/docs](https://orfeo.cc/docs)** — Wait Mode is documented [below](#wait-mode) and in the in-app Settings descriptions.
 
@@ -30,6 +38,7 @@ telemetry; MIDI files are processed entirely on your device.
 ## Contents
 
 - [Wait Mode](#wait-mode)
+- [Who is this for?](#who-is-this-for)
 - [What's different from upstream](#whats-different-from-upstream)
 - [Features](#features)
 - [Download](#download)
@@ -81,6 +90,27 @@ the playhead — never back to the start.
 Follow-my-pace and legato pauses work on the **GM** and **Studio** engines; the
 beta **Native** engine waits and resumes like Pause and keeps the chosen tempo.
 The wrong-note thud sounds on every engine.
+
+---
+
+## Who is this for?
+
+Wait Mode is for anyone learning piano from MIDI files who wants the song to
+wait for their hands: beginners working out a new piece note by note, returners
+practising one hand or one tricky passage, piano teachers using MIDI files in
+lessons, and anyone looking for a free, open-source, patient alternative to
+Synthesia-style practice apps. No scoring, no streaks, no subscription, no
+account.
+
+- **Practising from MIDI files?** Import `.mid`, `.midi`, MusicXML, Guitar Pro,
+  Capella or karaoke `.kar`, and let Wait Mode pause at every note or chord you
+  need to play.
+- **No MIDI keyboard?** Click the on-screen keys with your mouse — Wait Mode
+  waits for those too. With a hardware MIDI keyboard you get true sustain and
+  multi-device support.
+- **Learning by ear or by eye?** Falling notes, lit keys, a live chord name, a
+  metronome, tempo control and loop regions give you as much or as little help
+  as you want.
 
 ---
 
@@ -249,9 +279,15 @@ Wait Mode is documented [above](#wait-mode).
 ## Download
 
 **Wait Mode is not in the official Orfeo releases or Microsoft Store build.**
-Builds, when published, are on the
-[Releases](https://github.com/happygam69/Orfeo-wait-mode/releases) page. If
-there isn't one there yet, [build from source](#building-from-source). The
+The latest release is
+[v1.8.3-waitmode](https://github.com/happygam69/Orfeo-wait-mode/releases/tag/v1.8.3-waitmode) —
+Windows 10/11 (x64), installer and portable build:
+
+- **[Download the Windows installer](https://github.com/happygam69/Orfeo-wait-mode/releases/download/v1.8.3-waitmode/Orfeo-Setup-1.8.3-waitmode.exe)** (recommended)
+- **[Download the portable build](https://github.com/happygam69/Orfeo-wait-mode/releases/download/v1.8.3-waitmode/Orfeo-1.8.3-waitmode-portable.exe)** (no install)
+- [All releases, notes and checksums](https://github.com/happygam69/Orfeo-wait-mode/releases)
+
+macOS and Linux builds aren't part of this release yet. When published, the
 files use the same names as upstream:
 
 <table width="100%">
@@ -269,9 +305,27 @@ files use the same names as upstream:
 </table>
 
 These are community builds: not code-signed, not submitted to the Microsoft
-Store, and not supported by upstream. Updates are manual — check the
-[Releases](https://github.com/happygam69/Orfeo-wait-mode/releases) page for newer
-builds.
+Store, and not supported by upstream. Updates are manual — use *Check for
+updates* in Settings to open the
+[Releases](https://github.com/happygam69/Orfeo-wait-mode/releases) page.
+
+### Windows SmartScreen and checksums
+
+Because these builds aren't code-signed yet, Windows SmartScreen may show
+**“Windows protected your PC”** the first time you run the installer or portable
+app. Click **More info → Run anyway**. Only download from this repository's
+Releases page, and verify the SHA-256 if you want to be sure:
+
+| File | SHA-256 |
+| --- | --- |
+| `Orfeo-Setup-1.8.3-waitmode.exe` | `EAA31C91EE1566772AB3CAE1E87DF58C9FC3697EE8EB7BD623CC4508080F43D0` |
+| `Orfeo-1.8.3-waitmode-portable.exe` | `17D2BC6DBAA8737D595F702A15E3518253D3CDC771EC70B9F8EE18C44C3DD07A` |
+
+The same hashes are attached to the release as
+[`SHA256SUMS.txt`](https://github.com/happygam69/Orfeo-wait-mode/releases/download/v1.8.3-waitmode/SHA256SUMS.txt).
+In PowerShell, run
+`Get-FileHash .\Orfeo-Setup-1.8.3-waitmode.exe -Algorithm SHA256` and compare the
+result.
 
 Looking for the official app without Wait Mode? Grab it from the upstream
 [Releases](https://github.com/Squarebow/Orfeo/releases) page or the

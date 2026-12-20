@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Download Orfeo Wait Mode
+    url: https://github.com/happygam69/Orfeo-wait-mode/releases/latest
+    about: Latest Windows installer, portable build and checksums
+  - name: Upstream Orfeo issue tracker
+    url: https://github.com/Squarebow/Orfeo/issues
+    about: Bugs or features in Orfeo itself (not Wait Mode)
+  - name: Orfeo user manual
+    url: https://orfeo.cc/docs
+    about: Online documentation for upstream Orfeo

@@ -100,16 +100,19 @@ const counts = [
 const fullBody = body.replace(/\*\*In short\*\*\s*\n(?:\s*[-*] .+\n?)+/, '').trim()
 const dl = `https://github.com/${REPO}/releases/download/v${version}`
 const out = [
-  `## Orfeo ${version}${title ? ` — ${title}` : ''}`,
+  `## Orfeo Wait Mode ${version}${title && title !== 'Wait Mode' ? ` — ${title}` : ''}`,
   date ? `*${date}*` : '',
   '',
   ...summary.map((s) => `- ${s}`),
   '',
   `**Download:** [Installer](${dl}/Orfeo-Setup-${version}.exe) (recommended) · ` +
     `[Portable](${dl}/Orfeo-${version}-portable.exe) (no install)  `,
-  `**Mac and Linux:** choose your file under *Assets* below. These files can join this page a little after the Windows ones.  `,
+  `**Windows SmartScreen:** these builds aren't code-signed yet; choose *More info → Run anyway* if Windows warns you. ` +
+    `Verify with [SHA256SUMS.txt](${dl}/SHA256SUMS.txt).  `,
+  `**Other platforms:** macOS and Linux builds aren't part of this release yet — any files that join later will appear under *Assets*.  `,
   `**Already have a build?** Automatic updates are disabled in these builds — use *Check for updates* in Settings to open the [Releases](https://github.com/${REPO}/releases) page. ` +
-    `Found a problem? [Report a bug](https://github.com/${REPO}/issues).`,
+    `Found a problem? [Report a bug](https://github.com/${REPO}/issues). ` +
+    `Screenshots and FAQ: [Orfeo Wait Mode](https://happygam69.github.io/Orfeo-wait-mode/).`,
   '',
   `<details><summary>Full changelog${counts ? `: ${counts}` : ''}</summary>`,
   '',
