@@ -630,7 +630,7 @@ export function UpdateButton({ placement = 'left', showStatus = true }: { placem
       <Tooltip
         title={
           updateStatus.state === 'available'   ? t`Orfeo ${updateStatus.version ?? ''} is out. Click to download` :
-          updateInfo.mode === 'manual'         ? t`Check for updates on orfeo.cc` :
+          updateInfo.mode === 'manual'         ? t`Check for updates on GitHub` :
           updateInfo.mode === 'store'          ? t`Updates come from the Microsoft Store — click to open Orfeo there` :
           updateStatus.state === 'checking'    ? t`Checking for updates…` :
           updateStatus.state === 'downloading' ? t`Downloading update${updateStatus.percent ? ` — ${Math.round(updateStatus.percent)}%` : '…'}` :

@@ -5,13 +5,10 @@
 # docs/CHANGELOG.md on main must have a [1.5.0] section. Step-by-step guide:
 # docs/CONTRIBUTING.md → "Releasing a new version".
 #
-# Windows builds here are not code-signed yet: SignPath signing (windows.yml) is
-# only for test runs until the real certificate is there; then this workflow's
-# Windows build moves to windows.yml again (as in f75c035 / a9e1a5a).
+# Windows builds here are not code-signed.
 #
 # 1. Check   — version, tag, package.json and changelog all agree; builds the notes
 # 2. Build   — on Windows, from the tag: installer, portable, latest.yml → draft release;
-#              the Microsoft Store package (.appx) is kept as a run artifact, not on GitHub
 #              On macOS, at the same time: .dmg and .zip for Apple Silicon and Intel →
 #              the same draft (ad-hoc signed, not notarized: no Apple account needed)
 #              On Linux, at the same time: AppImage, .deb, .rpm (x64), after a check that
@@ -20,9 +17,6 @@
 #              Windows goes first: it needs only the Windows build. macOS and Linux get up
 #              to 30 minutes to join; after that, or if they fail, the release goes out
 #              without them and their files join it when they finish (Re-run failed jobs).
-#
-# The Microsoft Store is a separate step afterwards: Actions → Microsoft Store
-# (store.yml) with the same version sends this run's .appx to the Store.
 name: Release
 
 on:
@@ -33,7 +27,7 @@ on:
         required: true
         type: string
       prerelease:
-        description: "Pre-release: shown on GitHub, but installed copies won't update to it"
+        description: "Pre-release: shown on GitHub, but not offered by the in-app release check"
         type: boolean
         default: false
       draft:
@@ -168,46 +162,6 @@ jobs:
             '-c.nsis.artifactName=Orfeo-Setup-${version}.${ext}' \
             '-c.portable.artifactName=Orfeo-${version}-portable.${ext}'
 
-      # Installed copies download their update from their own copy of the
-      # installer, so GitHub counts in-app updates apart from people
-      # downloading Orfeo-Setup (the stats page, tools/stats/collect.py). The
-      # same file with the same checksum; only latest.yml points at the copy.
-      # Its blockmap goes with it, so the next update can still download only
-      # what changed.
-      - name: Give installed copies their own update file
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          v=$(node -p "require('./package.json').version")
-          cd release
-          cp "Orfeo-Setup-$v.exe" "Orfeo-Update-$v.exe"
-          cp "Orfeo-Setup-$v.exe.blockmap" "Orfeo-Update-$v.exe.blockmap"
-          sed -i "s/Orfeo-Setup-$v\.exe/Orfeo-Update-$v.exe/g" latest.yml
-          cat latest.yml
-          if grep -q "Orfeo-Setup-" latest.yml || ! grep -q "Orfeo-Update-$v.exe" latest.yml; then
-            echo "::error::latest.yml doesn't point at Orfeo-Update-$v.exe"; exit 1
-          fi
-          # --clobber replaces the latest.yml electron-builder uploaded (still a draft: nobody sees the change)
-          gh release upload "v$v" "Orfeo-Update-$v.exe" "Orfeo-Update-$v.exe.blockmap" latest.yml --clobber --repo "$GITHUB_REPOSITORY"
-
-      # The Store package is unsigned here — the Store signs it — so it is no
-      # use on the GitHub release page; the Microsoft Store workflow (store.yml) picks it up. Built
-      # from the app folder step above already made, so it's the same app.
-      # A pre-release version (1.5.0-beta.1) can't be a Store version at all.
-      - name: Build the Microsoft Store package
-        if: ${{ !inputs.prerelease }}
-        shell: bash
-        run: npx electron-builder --win appx --prepackaged release/win-unpacked --publish never
-
-      - uses: actions/upload-artifact@v7
-        if: ${{ !inputs.prerelease }}
-        with:
-          name: store-package
-          path: release/*.appx
-          if-no-files-found: error
-
   build-mac:
     name: 2. Build (macOS)
     needs: check
@@ -316,8 +270,7 @@ jobs:
           else
             gh release edit "$TAG" "${common[@]}" --draft=false --prerelease=false --latest
             echo "### Published $TAG" >> "$GITHUB_STEP_SUMMARY"
-            echo "Installed copies of Orfeo will offer the update the next time they start." >> "$GITHUB_STEP_SUMMARY"
-            echo "Next, the Microsoft Store: Actions → **Microsoft Store** → Run workflow, version **${TAG#v}**." >> "$GITHUB_STEP_SUMMARY"
+            echo "The new version is now on the Releases page." >> "$GITHUB_STEP_SUMMARY"
           fi
           echo "https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"
           # say plainly what isn't there yet

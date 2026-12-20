@@ -1,13 +1,17 @@
-# Orfeo
+# Orfeo — Wait Mode
 
-**From MIDI to mastery.** Turn any MIDI file into an interactive piano-learning
-experience.
+**Wait Mode**: playback pauses at each note or chord you need to play, and
+carries on when you play it.
 
-[![Version](https://img.shields.io/github/v/release/Squarebow/Orfeo?label=Version&color=blue)](https://github.com/Squarebow/Orfeo/releases/latest) [![License](https://img.shields.io/badge/License-GPLv3-blue)](LICENSE.md) [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)](https://github.com/Squarebow/Orfeo/releases)
+> **This is a fork.** Everything except Wait Mode comes from upstream
+> [Squarebow/Orfeo](https://github.com/Squarebow/Orfeo); all credit for Orfeo
+> belongs to SquareBow and its contributors. The official app, manual and
+> downloads live at [Squarebow/Orfeo](https://github.com/Squarebow/Orfeo) and
+> [orfeo.cc](https://orfeo.cc). Wait Mode is not in the official builds.
 
-📖 **User manual: [orfeo.cc/docs](https://orfeo.cc/docs)**
+📖 **User manual (upstream Orfeo): [orfeo.cc/docs](https://orfeo.cc/docs)** — Wait Mode is documented [below](#wait-mode) and in the in-app Settings descriptions.
 
-Orfeo is free. If it helps your playing, you can support it on [Ko-fi](https://ko-fi.com/squarebow) or [GitHub Sponsors](https://github.com/sponsors/Squarebow).
+Orfeo is free. If it helps your playing, you can support the upstream author on [Ko-fi](https://ko-fi.com/squarebow) or [GitHub Sponsors](https://github.com/sponsors/Squarebow).
 
 ![Orfeo mid-playback: falling notes on the keyboard, keys lit in track colours, the live chord name above](.github/images/orfeo-hero.webp)
 
@@ -25,6 +29,8 @@ telemetry; MIDI files are processed entirely on your device.
 
 ## Contents
 
+- [Wait Mode](#wait-mode)
+- [What's different from upstream](#whats-different-from-upstream)
 - [Features](#features)
 - [Download](#download)
 - [Documentation](#documentation)
@@ -33,6 +39,66 @@ telemetry; MIDI files are processed entirely on your device.
 - [FAQ](#faq)
 - [Why Orfeo](#why-orfeo)
 - [License](#license)
+
+---
+
+## Wait Mode
+
+Playback pauses just before each note or chord of the part you are practising,
+and carries on when you play it — on a MIDI keyboard or by clicking the
+on-screen keys. The part you play is silent in Orfeo's own playback, so you
+hear yourself over the accompaniment.
+
+Turn it on with the **hourglass** button beside the loop switch in the top bar,
+or in **Settings › Practice**. Wait Mode settings are only in the Settings
+window (`Ctrl` `,` → **Practice**), not in the left-hand Setup tab. There you
+can also pick:
+
+<img src=".github/images/waitmode-topbar.png" alt="Wait Mode hourglass button in the top bar" width="720">
+
+- **You play** — all notes, right hand, or left hand. Hidden tracks and drums
+  are never waited for, and if a hand has no notes in the song, Settings tells
+  you.
+- **A chord counts when** — any one correct key sets it off, or every key has
+  to be held together.
+- **A wrong key** — plays a soft, muted thud instead of its own note (or leave
+  it off and hear the key itself); the red flash stays either way.
+- **Play-ahead window** — half a second by default. Play the next note this
+  early and the song goes straight to it instead of making you play it twice,
+  gliding the roll there; `0` waits for the roll.
+- **Follow my pace** (*Between the notes*) — off by default. Turn it on and the
+  accompaniment between waited notes slows and hurries with you, within
+  *Slowest pace* (default 50%) and *Fastest pace* (default 180%). Leave it off
+  to keep the chosen tempo.
+
+<img src=".github/images/waitmode-settings.png" alt="Wait Mode options in Settings › Practice" width="820">
+
+While Orfeo waits, the keys to play pulse amber on the keyboard, and pauses are
+legato: sounding notes ring on, and the key you play rings until you let go.
+Switching it on mid-song, scrubbing, looping and count-ins all carry on from
+the playhead — never back to the start.
+
+Follow-my-pace and legato pauses work on the **GM** and **Studio** engines; the
+beta **Native** engine waits and resumes like Pause and keeps the chosen tempo.
+The wrong-note thud sounds on every engine.
+
+---
+
+## What's different from upstream
+
+On top of [Orfeo v1.8.3](https://github.com/Squarebow/Orfeo/releases/tag/v1.8.3):
+
+- **Wait Mode** — the practice pause described [above](#wait-mode), with its
+  own Settings › Practice options and a top-bar toggle; preferences are saved
+  between launches.
+- **Hand tags for unnamed two-track piano files** — two unnamed keyboard tracks
+  of one family are read as the two staves (upper = right hand), in Wait Mode
+  and wherever Hand tags are used.
+- Version `1.8.3-waitmode`; the details and fixes are in
+  [docs/CHANGELOG.md](docs/CHANGELOG.md).
+
+Full code difference from v1.8.3:
+[compare `9c85a03...main`](https://github.com/happygam69/Orfeo-wait-mode/compare/9c85a03...main).
 
 ---
 
@@ -103,14 +169,11 @@ telemetry; MIDI files are processed entirely on your device.
   and highest key), and a keyboard with lighted keys can show the song's notes
 - **Step Through** — walk through a song one note or chord at a time with `→` and
   `←`, at your own pace
-- **Wait Mode** — playback pauses at each note or chord until you play it;
-  practise everything as written, or one hand, with the rest as your
-  accompaniment — and the accompaniment between the notes follows your pace,
-  as far as you let it (Settings › Practice; GM and Samples engines). Play a
-  little ahead of the roll and it still counts: within the play-ahead window
-  the next note you play takes the song straight to that note. A wrong key
-  while Orfeo waits plays a soft thud instead of its own note, so the
-  mistake is heard gently
+- **Wait Mode** — playback pauses at each note or chord until you play it, on a
+  MIDI keyboard or by clicking the on-screen keys. Practise all notes or one
+  hand, pick whether a chord needs one key or all of them, play ahead of the
+  roll, follow your own pace, and hear a soft thud instead of a wrong note.
+  [Read more →](#wait-mode)
 
 ### Chord & Scale Explorers
 
@@ -178,21 +241,25 @@ telemetry; MIDI files are processed entirely on your device.
   (see [Translations](#translations))
 - **Two short tours** on a first start show where everything is
 
-Full walkthrough of every feature: **[orfeo.cc/docs](https://orfeo.cc/docs)**.
+Full walkthrough of upstream features: **[orfeo.cc/docs](https://orfeo.cc/docs)**.
+Wait Mode is documented [above](#wait-mode).
 
 ---
 
 ## Download
 
-Grab the latest build from the [Releases](https://github.com/Squarebow/Orfeo/releases)
-page:
+**Wait Mode is not in the official Orfeo releases or Microsoft Store build.**
+Builds, when published, are on the
+[Releases](https://github.com/happygam69/Orfeo-wait-mode/releases) page. If
+there isn't one there yet, [build from source](#building-from-source). The
+files use the same names as upstream:
 
 <table width="100%">
 <colgroup><col width="14%"><col width="40%"><col width="46%"></colgroup>
 <thead><tr><th>System</th><th>File</th><th>Use</th></tr></thead>
 <tbody>
-<tr><td>Windows</td><td><code>Orfeo-Setup-&lt;version&gt;.exe</code></td><td>Installer — Start Menu shortcut, automatic updates</td></tr>
-<tr><td>Windows</td><td><code>Orfeo-&lt;version&gt;-portable.exe</code></td><td>Portable — no installation, runs from anywhere, manual updates</td></tr>
+<tr><td>Windows</td><td><code>Orfeo-Setup-&lt;version&gt;.exe</code></td><td>Installer</td></tr>
+<tr><td>Windows</td><td><code>Orfeo-&lt;version&gt;-portable.exe</code></td><td>Portable — no installation, runs from anywhere</td></tr>
 <tr><td>macOS</td><td><code>Orfeo-&lt;version&gt;-mac-arm64.dmg</code></td><td>Apple Silicon (M1 and newer)</td></tr>
 <tr><td>macOS</td><td><code>Orfeo-&lt;version&gt;-mac-x64.dmg</code></td><td>Intel Macs</td></tr>
 <tr><td>Linux (experimental)</td><td><code>Orfeo-&lt;version&gt;-linux-amd64.deb</code></td><td>Ubuntu, Debian, Mint, Pop!_OS…</td></tr>
@@ -201,27 +268,35 @@ page:
 </tbody>
 </table>
 
-On Windows, Orfeo is also in the
-[Microsoft Store](https://apps.microsoft.com/detail/9NJ9Q01P8JQD), which keeps it
-up to date for you.
+These are community builds: not code-signed, not submitted to the Microsoft
+Store, and not supported by upstream. Updates are manual — check the
+[Releases](https://github.com/happygam69/Orfeo-wait-mode/releases) page for newer
+builds.
 
-Not sure which, or want to know how they differ (auto-updates, where settings
-live)? See **[docs/INSTALLATION.md](docs/INSTALLATION.md)**.
+Looking for the official app without Wait Mode? Grab it from the upstream
+[Releases](https://github.com/Squarebow/Orfeo/releases) page or the
+[Microsoft Store](https://apps.microsoft.com/detail/9NJ9Q01P8JQD). Upstream
+installation details are in [docs/INSTALLATION.md](docs/INSTALLATION.md).
 
 ---
 
 ## Documentation
 
+The online **User manual** and **Roadmap** document upstream Orfeo; Wait Mode
+is described [above](#wait-mode), in the in-app Settings descriptions, and in
+the changelog. The other local guides are upstream documentation and may refer
+to the upstream repository.
+
 <table width="100%">
 <colgroup><col width="20%"><col width="80%"></colgroup>
 <thead><tr><th>Document</th><th>What's in it</th></tr></thead>
 <tbody>
-<tr><td><a href="https://orfeo.cc/docs">User manual</a></td><td>The complete guide — Play, Edit, Practice, Manage files, Extras (online at orfeo.cc)</td></tr>
-<tr><td><a href="https://orfeo.cc/docs/support/roadmap">Roadmap</a></td><td>What is being built next</td></tr>
+<tr><td><a href="https://orfeo.cc/docs">User manual (upstream)</a></td><td>The complete guide to Orfeo — Play, Edit, Practice, Manage files, Extras (online at orfeo.cc)</td></tr>
+<tr><td><a href="https://orfeo.cc/docs/support/roadmap">Roadmap (upstream)</a></td><td>What is being built next upstream</td></tr>
 <tr><td><a href="docs/SHORTCUTS.md">Shortcuts</a></td><td>Every keyboard and mouse gesture</td></tr>
 <tr><td><a href="docs/INSTALLATION.md">Installation</a></td><td>Downloads for each system, updates, where data lives</td></tr>
 <tr><td><a href="docs/ARCHITECTURE.md">Architecture</a></td><td>How Orfeo is built and why</td></tr>
-<tr><td><a href="docs/CHANGELOG.md">Changelog</a></td><td>Technical release history</td></tr>
+<tr><td><a href="docs/CHANGELOG.md">Changelog</a></td><td>Release history, including the Wait Mode changes</td></tr>
 <tr><td><a href="docs/CONTRIBUTING.md">Contributing</a></td><td>Build from source, cut a release</td></tr>
 </tbody>
 </table>
@@ -231,38 +306,46 @@ live)? See **[docs/INSTALLATION.md](docs/INSTALLATION.md)**.
 ## Building from source
 
 ```bash
-git clone https://github.com/Squarebow/Orfeo.git
-cd Orfeo
+git clone https://github.com/happygam69/Orfeo-wait-mode.git
+cd Orfeo-wait-mode
 npm install
 npm run dev
 ```
 
-Requires [Node.js](https://nodejs.org) 20 LTS or newer. Full build and release
+Requires [Node.js](https://nodejs.org) 20 LTS or newer. Run the test suite with
+`npm test` and the type check with `npm run typecheck`. Full build and release
 instructions, including macOS/Linux, are in
-[docs/CONTRIBUTING.md](docs/CONTRIBUTING.md).
+[docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) (written for upstream Orfeo).
 
 ---
 
 ## Translations
 
-Orfeo's community translations are hosted on
-[Weblate](https://hosted.weblate.org/engage/orfeo/). Turn on *Show language
-switcher* in Settings › Language; a language can be chosen there once 80% of it
-is translated.
-
-| Deutsch | Français | Español | Português | Polski | Русский | Slovenščina | 简体中文 |
-|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| [![Translation status](https://hosted.weblate.org/widget/orfeo/-/de/svg-badge.svg)](https://hosted.weblate.org/engage/orfeo/de/) | [![Translation status](https://hosted.weblate.org/widget/orfeo/-/fr/svg-badge.svg)](https://hosted.weblate.org/engage/orfeo/fr/) | [![Translation status](https://hosted.weblate.org/widget/orfeo/-/es/svg-badge.svg)](https://hosted.weblate.org/engage/orfeo/es/) | [![Translation status](https://hosted.weblate.org/widget/orfeo/-/pt/svg-badge.svg)](https://hosted.weblate.org/engage/orfeo/pt/) | [![Translation status](https://hosted.weblate.org/widget/orfeo/-/pl/svg-badge.svg)](https://hosted.weblate.org/engage/orfeo/pl/) | [![Translation status](https://hosted.weblate.org/widget/orfeo/-/ru/svg-badge.svg)](https://hosted.weblate.org/engage/orfeo/ru/) | [![Translation status](https://hosted.weblate.org/widget/orfeo/-/sl/svg-badge.svg)](https://hosted.weblate.org/engage/orfeo/sl/) | [![Translation status](https://hosted.weblate.org/widget/orfeo/-/zh_Hans/svg-badge.svg)](https://hosted.weblate.org/engage/orfeo/zh_Hans/) |
+The rest of Orfeo's interface uses the community translations maintained on
+upstream's [Weblate](https://hosted.weblate.org/engage/orfeo/). Wait Mode's
+interface text is currently English-only; the new strings live in
+`src/i18n/locales/en.json` and other languages fall back to English for them.
 
 ---
 
 ## FAQ
 
 <details>
+<summary><b>Is Wait Mode in the official Orfeo app?</b></summary>
+
+No. Wait Mode is added on top of upstream Orfeo v1.8.3 and isn't in the
+official downloads, Microsoft Store build or
+[orfeo.cc/docs](https://orfeo.cc/docs). If upstream adopts Wait Mode, these
+builds may no longer be needed — until then, use a build from the
+[Releases](https://github.com/happygam69/Orfeo-wait-mode/releases) page.
+
+</details>
+
+<details>
 <summary><b>Is Orfeo free?</b></summary>
 
-Yes — completely free and open source. No subscription, no paywalled features,
-no account.
+Yes — completely free and open source (GPL-3.0-or-later). No subscription, no
+paywalled features, no account.
 
 </details>
 
@@ -280,11 +363,12 @@ Orfeo only goes online when you ask it to, or to check for updates:
   in the installer; each is downloaded once, only when you press its download
   button in Settings → Audio, and kept in `%APPDATA%\Orfeo\soundfonts\`
   (your own imported `.sf2` / `.sf3` files go there too).
-- **Updates:** the Windows installer, portable, Mac and Linux versions check
-  GitHub for a new release when they start. The installer version then updates
-  itself; the others show a dot on the update button that opens the download
-  page. *Check for updates* in the Microsoft Store version opens Orfeo's Store
-  page. Offline, this simply doesn't happen.
+- **Updates:** automatic updates are disabled in these builds. The update
+  button opens the
+  [Releases](https://github.com/happygam69/Orfeo-wait-mode/releases) page so
+  you can download a newer build yourself. (The official upstream build checks
+  GitHub for new releases when it starts; the Store build updates through the
+  Microsoft Store.) Offline, none of this happens.
 - **Links** (user manual, GitHub) open in your web browser.
 
 </details>
@@ -293,12 +377,22 @@ Orfeo only goes online when you ask it to, or to check for updates:
 <summary><b>What platforms does Orfeo run on?</b></summary>
 
 Windows 10/11, with an installer and a portable build; macOS on Apple
-Silicon and Intel Macs ([INSTALLATION.md → macOS](docs/INSTALLATION.md#macos));
-and Linux on x64 as AppImage, `.deb` and `.rpm`
-([INSTALLATION.md → Linux](docs/INSTALLATION.md#linux)). The Linux builds are
-**experimental** for now: they're built and start-checked automatically with
-every release, but still waiting for testing on real Linux machines with a MIDI
-keyboard.
+Silicon and Intel Macs; and Linux on x64 as AppImage, `.deb` and `.rpm`.
+Upstream details are in [INSTALLATION.md → macOS](docs/INSTALLATION.md#macos)
+and [INSTALLATION.md → Linux](docs/INSTALLATION.md#linux); the Linux builds are
+**experimental**. Builds for these platforms appear on the
+[Releases](https://github.com/happygam69/Orfeo-wait-mode/releases) page when
+published; if a build for your platform is missing, build from source.
+
+</details>
+
+<details>
+<summary><b>Where do I report a bug or ask about Wait Mode?</b></summary>
+
+For Wait Mode or anything specific to these builds, use
+[the issues page](https://github.com/happygam69/Orfeo-wait-mode/issues). For
+upstream Orfeo itself, use
+[upstream's issues](https://github.com/Squarebow/Orfeo/issues).
 
 </details>
 
@@ -342,6 +436,8 @@ open source, and a modern interface.
 
 ## License
 
-GPL-3.0-or-later © [SquareBow](https://github.com/Squarebow) — see
-[LICENSE.md](LICENSE.md). Bundles GSAP under a separate additional-permission
-grant; see the top of [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+GPL-3.0-or-later © [SquareBow](https://github.com/Squarebow) and Orfeo
+contributors — see [LICENSE.md](LICENSE.md). Wait Mode changes ©
+[happygam69](https://github.com/happygam69), released under the same license.
+Bundles GSAP under a separate additional-permission grant; see the top of
+[THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).

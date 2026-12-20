@@ -28,7 +28,7 @@ import { fileURLToPath } from 'url'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const CHANGELOG = join(ROOT, 'docs', 'CHANGELOG.md')
-const REPO = process.env.GITHUB_REPOSITORY || 'Squarebow/Orfeo'
+const REPO = process.env.GITHUB_REPOSITORY || 'happygam69/Orfeo-wait-mode'
 const PUBLIC_FIRST = '1.0.0' // headings below this one belong to the old numbering
 
 // ── Arguments ───────────────────────────────────────────────────────────────
@@ -105,13 +105,11 @@ const out = [
   '',
   ...summary.map((s) => `- ${s}`),
   '',
-  `**Download:** [Installer](${dl}/Orfeo-Setup-${version}.exe) (recommended, updates itself) · ` +
-    `[Portable](${dl}/Orfeo-${version}-portable.exe) (no install)` +
-    // a beta never goes to the Store; a release reaches it after certification
-    (version.includes('-') ? '  ' : ` · [Microsoft Store](https://apps.microsoft.com/detail/9NJ9Q01P8JQD) (updates through the Store, usually within a few days)  `),
-  `**Mac and Linux:** choose your file under *Assets* below. These files can join this page a little after the Windows ones. They don't update themselves: a dot on the update button tells you when a new version is out.  `,
-  `**Already installed on Windows?** Orfeo updates itself the next time it starts. ` +
-    `Found a problem? [Report a bug](https://orfeo.cc/docs/support/report-a-bug).`,
+  `**Download:** [Installer](${dl}/Orfeo-Setup-${version}.exe) (recommended) · ` +
+    `[Portable](${dl}/Orfeo-${version}-portable.exe) (no install)  `,
+  `**Mac and Linux:** choose your file under *Assets* below. These files can join this page a little after the Windows ones.  `,
+  `**Already have a build?** Automatic updates are disabled in these builds — use *Check for updates* in Settings to open the [Releases](https://github.com/${REPO}/releases) page. ` +
+    `Found a problem? [Report a bug](https://github.com/${REPO}/issues).`,
   '',
   `<details><summary>Full changelog${counts ? `: ${counts}` : ''}</summary>`,
   '',

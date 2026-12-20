@@ -7,7 +7,7 @@ import type { UpdateStatus, UpdateInfo } from '../types'
 // exactly once (useUpdateService, mounted in SettingsPanel). ─────────────
 export const useUpdateState = create<{ status: UpdateStatus; info: UpdateInfo }>(() => ({
   status: { state: 'idle' },
-  info: { mode: 'manual', downloadUrl: 'https://orfeo.cc/download' },
+  info: { mode: 'manual', downloadUrl: 'https://github.com/happygam69/Orfeo-wait-mode/releases/latest' },
 }))
 const setStatus = (status: UpdateStatus) => useUpdateState.setState({ status })
 

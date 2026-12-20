@@ -5,7 +5,7 @@
      list of 2–4 one-line bullets, then ### New / ### Changed / ### Fixed.
      Newest version at the top. -->
 
-## [Unreleased]
+## [1.8.3-waitmode] — 20. 12. 2026 — Wait Mode
 
 ### Changed
 - **Wait Mode glides to a note you played ahead of the roll.** The play-ahead press used to cut
@@ -41,7 +41,8 @@
   following may slow or hurry is yours to set — Settings › Practice › "Slowest pace" and "Fastest
   pace" (the slowest defaults to half tempo, so a long search is a pause in your tempo, not the
   music crawling; set it to 100% and the accompaniment never drops below the tempo you chose).
-  "Follow my pace" turns the in-time accompaniment off for the old always-full-tempo behaviour.
+  "Follow my pace" (*Between the notes*, off by default) turns the in-time accompaniment
+  on; leave it off for the old always-full-tempo behaviour.
   (On the GM and Samples engines; the beta Native engine keeps to the tempo you chose.)
 
 ### New

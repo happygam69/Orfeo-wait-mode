@@ -287,9 +287,11 @@ declare global {
 
 // ── How the "check for updates" button behaves for this build, decided once
 // in electron/main.ts and read by SettingsPanel on mount:
-//   'auto'   — installed Windows build: electron-updater does check→download→install.
-//   'store'  — Microsoft Store build: the Store updates it; the button opens the Store.
-//   'manual' — portable / macOS / Linux / dev: the button just opens downloadUrl (orfeo.cc/download).
+//   'auto'   - installed Windows build: electron-updater does check→download→install.
+//   'store'  - Microsoft Store build: the Store updates it; the button opens the Store.
+//   'manual' - portable / macOS / Linux / dev — and every build of this fork,
+//              where auto-update is disabled: the button just opens downloadUrl
+//              (the fork's GitHub Releases page).
 export type UpdateInfo = {
   mode: 'auto' | 'store' | 'manual'
   downloadUrl: string

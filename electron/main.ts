@@ -1,5 +1,4 @@
 import { app, BrowserWindow, ipcMain, dialog, shell, Menu, utilityProcess, MessageChannelMain, type UtilityProcess } from 'electron'
-import { autoUpdater } from 'electron-updater'
 import { join, basename, dirname, extname, resolve } from 'path'
 import { execFile } from 'child_process'
 import { readFileSync, writeFileSync, existsSync, readdirSync, createWriteStream, statSync } from 'fs'
@@ -2024,90 +2023,27 @@ ipcMain.handle('window:setFullScreen', (_e, value: boolean) => {
   mainWin?.setFullScreen(value)
 })
 
-// ── Auto-update — GitHub Releases as the update feed (see package.json's
-// build.publish). Only Windows gets real auto-update. macOS builds come
-// from the same release, but electron-updater can only replace a Mac app
-// signed with an Apple Developer ID, and they're only ad-hoc signed.
-// Linux builds are community-contributed unofficial binaries — nobody
-// controls their provenance or update channel, so pointing
-// electron-updater at the official GitHub feed for them would be actively
-// wrong (could offer an "update" that doesn't
-// match how that binary was built, or silently never fire since community
-// builds usually aren't uploaded as electron-updater-recognized artifacts
-// at all). Portable builds have no installer/uninstaller for
-// electron-updater to work with either. All three fall back to the
-// Settings "Check for updates" button just opening the download page for
-// a manual look — see docs/CONTRIBUTING.md's "Releases & auto-update"
-// section. ─────────────────────────────────────────────────────────────────
-// ── Three distinct update modes, decided once here and never re-derived:
-//   'auto'   — packaged Windows installer build: electron-updater drives the
-//              whole check → download → install flow against the GitHub feed.
-//   'store'  — Microsoft Store (MSIX) build: the Store updates the app itself.
-//              electron-updater must never run here — it would download the
-//              GitHub installer and put a second, non-Store copy beside it
-//              (and Store policy forbids an app updating itself). The button
-//              opens Orfeo's page in the Store app, with its Update button.
-//              Never the website: that would install a second, non-Store copy.
-//   'manual' — portable build, macOS/Linux, and dev: no installer for
-//              electron-updater to act on, so the button just opens the
-//              download page on orfeo.cc (updated with every release).
-//              Nothing is ever downloaded in-process; one look at GitHub at
-//              launch lights a dot on the button (update:new-version).
-// The renderer asks for this ONCE on mount (update:info) and renders the
-// button's tooltip + click behavior from it — it never has to click and
-// wait to discover which mode it's in. ───────────────────────────────────
-const DOWNLOAD_URL = 'https://orfeo.cc/download'
-const STORE_PAGE_URL = 'ms-windows-store://pdp/?productid=9NJ9Q01P8JQD'
-const isPortable = !!process.env.PORTABLE_EXECUTABLE_DIR
-const updateMode: 'auto' | 'store' | 'manual' =
-  process.windowsStore ? 'store'
-  : app.isPackaged && process.platform === 'win32' && !isPortable ? 'auto' : 'manual'
-
-autoUpdater.autoDownload = true
-autoUpdater.autoInstallOnAppQuit = false
-
-function sendUpdateStatus(payload: Record<string, unknown>) {
-  mainWin?.webContents.send('update:status', payload)
-}
-
-// ── electron-updater errors are huge — a full HTTP dump with every response
-// header — and the "no published release yet" case comes through as one of
-// those (404 / 406 / "Unable to find latest version on GitHub"). Collapse to
-// a single short sentence so the tooltip stays a tooltip, and treat a
-// missing-release as a soft "couldn't check" rather than a scary error. ────
-function summarizeUpdateError(err: unknown): { state: string; message: string } {
-  const raw = (err instanceof Error ? err.message : String(err ?? '')) || t`Update check failed`
-  const firstLine = raw.split('\n')[0].trim()
-  if (/unable to find latest version|HttpError:\s*4(0[34]|06)|ENOTFOUND|net::ERR|getaddrinfo/i.test(raw)) {
-    return { state: 'error', message: t`Couldn't reach the update server — try again later or check the Releases page.` }
-  }
-  return { state: 'error', message: firstLine.length > 160 ? firstLine.slice(0, 157) + '…' : firstLine }
-}
-
-if (updateMode === 'auto') {
-  autoUpdater.on('checking-for-update', () => sendUpdateStatus({ state: 'checking' }))
-  autoUpdater.on('update-available', (info) => sendUpdateStatus({ state: 'downloading', version: info.version }))
-  autoUpdater.on('update-not-available', () => sendUpdateStatus({ state: 'up-to-date' }))
-  autoUpdater.on('download-progress', (p) => sendUpdateStatus({ state: 'downloading', percent: p.percent }))
-  autoUpdater.on('update-downloaded', (info) => sendUpdateStatus({ state: 'ready', version: info.version }))
-  autoUpdater.on('error', (err) => sendUpdateStatus(summarizeUpdateError(err)))
-}
+// ── Update check — auto-update is disabled in this fork. ──────────────────
+// Nothing is downloaded or installed in-process. The Settings button opens
+// the fork's Releases page, and a manual launch check against the fork's
+// GitHub releases lights a dot on the button when a newer build is out.
+// The mode is fixed to 'manual' (the renderer still understands the upstream
+// modes in its types/tooltips). Wrapped in a function so its literal type does
+// not narrow away the 'auto' and 'store' branches elsewhere in the file.
+const DOWNLOAD_URL = 'https://github.com/happygam69/Orfeo-wait-mode/releases/latest'
+const updateMode = ((): 'auto' | 'store' | 'manual' => 'manual')()
 
 // Renderer reads this once to pick the button's tooltip + behavior.
 ipcMain.handle('update:info', () => ({ mode: updateMode, downloadUrl: DOWNLOAD_URL }))
 
 ipcMain.handle('update:check', () => {
-  // 'manual' mode: the only action is "open the releases page". Keep it in
-  // main so the button does exactly one thing regardless of build.
-  if (updateMode === 'manual') { void shell.openExternal(DOWNLOAD_URL); return }
-  if (updateMode === 'store') { void shell.openExternal(STORE_PAGE_URL); return }
-  autoUpdater.checkForUpdates().catch((err) => sendUpdateStatus(summarizeUpdateError(err)))
+  // Only action: open the releases page for a manual download.
+  void shell.openExternal(DOWNLOAD_URL)
 })
 
-// Builds that can't update themselves still hear about a new release: the
-// update button blinks a dot and opens the download page. Silent when offline.
+// New releases still get a dot on the update button. Silent when offline.
 // ORFEO_RELEASE_TEST=1.0.0 runs the real check in dev, pretending to be that version.
-const LATEST_RELEASE_URL = 'https://api.github.com/repos/Squarebow/Orfeo/releases/latest'
+const LATEST_RELEASE_URL = 'https://api.github.com/repos/happygam69/Orfeo-wait-mode/releases/latest'
 const RELEASE_CHECK_TIMEOUT_MS = 10_000
 const releaseTest = app.isPackaged ? undefined : process.env.ORFEO_RELEASE_TEST
 
@@ -2136,7 +2072,7 @@ ipcMain.handle('i18n:download', (_e, code: string) => download(devDeps(), code))
 ipcMain.handle('i18n:remember-ready', (_e, codes: string[]) => { if (mayRemember(devTranslations)) rememberReady(translationsDeps(), codes) })
 
 ipcMain.handle('update:new-version', async (): Promise<string | null> => {
-  if (updateMode !== 'manual' || !(app.isPackaged || releaseTest)) return null
+  if (!(app.isPackaged || releaseTest)) return null
   try {
     const res = await fetch(LATEST_RELEASE_URL, {
       headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Orfeo' },
@@ -2148,8 +2084,7 @@ ipcMain.handle('update:new-version', async (): Promise<string | null> => {
 })
 
 ipcMain.handle('update:install', () => {
-  if (updateMode !== 'auto') return
-  autoUpdater.quitAndInstall()
+  // Auto-update is disabled in this fork.
 })
 
 // ── "Enjoying Orfeo?" note + Rate Orfeo ────────────────────────────────────
@@ -2285,11 +2220,6 @@ app.whenReady().then(async () => {
     ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }])
     : null)
   createWindow()
-  if (updateMode === 'auto') {
-    // Delayed so it doesn't compete with the app's own startup work; silent
-    // by design — the UI only shows anything once a real update is found.
-    setTimeout(() => { autoUpdater.checkForUpdates().catch(() => {}) }, 5000)
-  }
 })
 // One window: closing it quits, on macOS too — nothing would reopen it from the Dock
 app.on('window-all-closed', () => app.quit())

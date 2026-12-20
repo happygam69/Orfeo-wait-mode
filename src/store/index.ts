@@ -582,7 +582,7 @@ interface OrfeoStore {
   setWaitChords: (policy: WaitChords) => void
   // Follow my pace (Settings › Practice): while waiting, the music between
   // the notes plays in time with the player — slow down and it slows with
-  // you (hooks/useWaitMode.ts, utils/waitMode.ts)
+  // you (hooks/useWaitMode.ts, utils/waitMode.ts). Off by default.
   waitFollowPace: boolean
   setWaitFollowPace: (v: boolean) => void
   // Follow my pace's clamp ends, as ratios of the chosen tempo (1 = tempo):
@@ -1347,7 +1347,7 @@ export const useStore = create<OrfeoStore>((set, get) => ({
   setWaitScope: (waitScope) => set({ waitScope }),
   waitChords: 'all',
   setWaitChords: (waitChords) => set({ waitChords }),
-  waitFollowPace: true,
+  waitFollowPace: false,
   setWaitFollowPace: (waitFollowPace) => set({ waitFollowPace }),
   // defaults mirror WAIT_FOLLOW_MIN/MAX (utils/waitMode.ts); the setters
   // clamp to the sliders' own bounds (slowest 20–100 %, fastest 100–250 %),
