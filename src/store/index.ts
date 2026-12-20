@@ -29,6 +29,7 @@ import { clampLibraryWidth, LIBRARY_MIN_WIDTH } from '../utils/libraryWidth'
 import { PIANO_RANGES, viewOfRange, isPortableSize, clampOctave, type KeyView } from '../utils/keyLayout'
 import { toursFromPrefs, type TourId, type ToursSeen } from '../utils/tours'
 import { syncMutedOnRoll } from '../utils/trackShown'
+import type { WaitScope, WaitChords } from '../utils/waitMode'
 
 // ── Focus mode: every track's mute + eye from just before Focus went on, so
 // the second click puts back exactly what you had. Null while Focus is off.
@@ -568,6 +569,49 @@ interface OrfeoStore {
   // Step Through: → / ← step note by note, plus arrows in the keyboard footer
   stepThroughEnabled: boolean
   setStepThroughEnabled: (v: boolean) => void
+  // ── Wait Mode (hooks/useWaitMode.ts, utils/waitMode.ts): playback pauses
+  // before each note or chord of the practised part until the player plays
+  // it, on a MIDI keyboard or on the on-screen one. ──
+  waitModeEnabled: boolean
+  setWaitModeEnabled: (v: boolean) => void
+  // what the player must play: everything on the roll, or one hand
+  waitScope: WaitScope
+  setWaitScope: (scope: WaitScope) => void
+  // how a chord must be satisfied: one correct key, or all of them together
+  waitChords: WaitChords
+  setWaitChords: (policy: WaitChords) => void
+  // Follow my pace (Settings › Practice): while waiting, the music between
+  // the notes plays in time with the player — slow down and it slows with
+  // you (hooks/useWaitMode.ts, utils/waitMode.ts)
+  waitFollowPace: boolean
+  setWaitFollowPace: (v: boolean) => void
+  // Follow my pace's clamp ends, as ratios of the chosen tempo (1 = tempo):
+  // the accompaniment never drops below the slowest nor hurries past the
+  // fastest while it keeps the player's time. Sliders in Settings › Practice.
+  waitFollowMin: number
+  setWaitFollowMin: (v: number) => void
+  waitFollowMax: number
+  setWaitFollowMax: (v: number) => void
+  // Play-ahead window, song seconds: a correct press of the next waited
+  // note this far before the roll reaches it still counts, and the song
+  // goes to the note at once. 0 = the roll must arrive first (the old
+  // behaviour). Slider in Settings › Practice; default mirrors
+  // WAIT_EARLY_SEC (utils/waitMode.ts).
+  waitEarlySec: number
+  setWaitEarlySec: (v: number) => void
+  // Wrong-note sound (Settings › Practice): while Orfeo waits, a key that is
+  // not one of the waited-for ones plays a soft muted thud instead of its
+  // own note (utils/wrongNoteSound.ts) — the mistake is heard gently,
+  // unlike the punished feel of a distorted blast. On by default.
+  waitWrongSound: boolean
+  setWaitWrongSound: (v: boolean) => void
+  // ── Runtime wait state, not persisted: the wait point being held at
+  // (song seconds; null = not waiting), the keys it waits for as shown on
+  // the keyboard (transposed, deduped) and which of those already count as
+  // played. Set by hooks/useWaitMode.ts. ──
+  waitPausedAt: number | null
+  waitTargetKeys: Set<number>
+  waitHitKeys: Set<number>
   // Export to audio (Settings › Audio): adds the Library right-click item; off by default
   exportAudioEnabled: boolean
   setExportAudioEnabled: (v: boolean) => void
@@ -1297,6 +1341,31 @@ export const useStore = create<OrfeoStore>((set, get) => ({
   autoCollapseDrawers: false,
   stepThroughEnabled: true,
   setStepThroughEnabled: (stepThroughEnabled) => set({ stepThroughEnabled }),
+  waitModeEnabled: false,
+  setWaitModeEnabled: (waitModeEnabled) => set({ waitModeEnabled }),
+  waitScope: 'all',
+  setWaitScope: (waitScope) => set({ waitScope }),
+  waitChords: 'all',
+  setWaitChords: (waitChords) => set({ waitChords }),
+  waitFollowPace: true,
+  setWaitFollowPace: (waitFollowPace) => set({ waitFollowPace }),
+  // defaults mirror WAIT_FOLLOW_MIN/MAX (utils/waitMode.ts); the setters
+  // clamp to the sliders' own bounds (slowest 20–100 %, fastest 100–250 %),
+  // so min can never overtake max
+  waitFollowMin: 0.5,
+  setWaitFollowMin: (waitFollowMin) => set({ waitFollowMin: Math.max(0.2, Math.min(1, waitFollowMin)) }),
+  waitFollowMax: 1.8,
+  setWaitFollowMax: (waitFollowMax) => set({ waitFollowMax: Math.max(1, Math.min(2.5, waitFollowMax)) }),
+  // mirrors WAIT_EARLY_SEC (utils/waitMode.ts): half a second covers a
+  // player comfortably ahead of the roll; a wider default let a run of
+  // same-pitch notes eat the wrong one (the reported skip)
+  waitEarlySec: 0.5,
+  setWaitEarlySec: (waitEarlySec) => set({ waitEarlySec: Math.max(0, Math.min(5, waitEarlySec)) }),
+  waitWrongSound: true,
+  setWaitWrongSound: (waitWrongSound) => set({ waitWrongSound }),
+  waitPausedAt: null,
+  waitTargetKeys: new Set<number>(),
+  waitHitKeys: new Set<number>(),
   exportAudioEnabled: false,
   setExportAudioEnabled: (exportAudioEnabled) => set({ exportAudioEnabled }),
   handColorLH: DEFAULT_HAND_LH,
@@ -1550,6 +1619,14 @@ async function restoreLibraryPrefs() {
     if (typeof prefs.showNoteNamesOnKeyboard === 'boolean') store.setShowNoteNamesOnKeyboard(prefs.showNoteNamesOnKeyboard)
     if (typeof prefs.autoCollapseDrawers === 'boolean') store.setAutoCollapseDrawers(prefs.autoCollapseDrawers)
     if (typeof prefs.stepThroughEnabled === 'boolean') store.setStepThroughEnabled(prefs.stepThroughEnabled)
+    if (typeof prefs.waitModeEnabled === 'boolean') store.setWaitModeEnabled(prefs.waitModeEnabled)
+    if (prefs.waitScope === 'all' || prefs.waitScope === 'right' || prefs.waitScope === 'left') store.setWaitScope(prefs.waitScope)
+    if (prefs.waitChords === 'any' || prefs.waitChords === 'all') store.setWaitChords(prefs.waitChords)
+    if (typeof prefs.waitFollowPace === 'boolean') store.setWaitFollowPace(prefs.waitFollowPace)
+    if (typeof prefs.waitFollowMin === 'number') store.setWaitFollowMin(prefs.waitFollowMin)
+    if (typeof prefs.waitFollowMax === 'number') store.setWaitFollowMax(prefs.waitFollowMax)
+    if (typeof prefs.waitEarlySec === 'number') store.setWaitEarlySec(prefs.waitEarlySec)
+    if (typeof prefs.waitWrongSound === 'boolean') store.setWaitWrongSound(prefs.waitWrongSound)
     if (typeof prefs.exportAudioEnabled === 'boolean') store.setExportAudioEnabled(prefs.exportAudioEnabled)
     if (isHex(prefs.handColorLH) && isHex(prefs.handColorRH)) store.setHandColors(prefs.handColorLH, prefs.handColorRH)
     if (typeof prefs.tooltipsEnabled === 'boolean') store.setTooltipsEnabled(prefs.tooltipsEnabled)
@@ -1759,6 +1836,14 @@ let _prevStarmapEnabled: boolean | null = null
 let _prevShowNoteNamesOnKeyboard: boolean | null = null
 let _prevAutoCollapseDrawers: boolean | null = null
 let _prevStepThroughEnabled: boolean | null = null
+let _prevWaitModeEnabled: boolean | null = null
+let _prevWaitScope: string | null = null
+let _prevWaitChords: string | null = null
+let _prevWaitFollowPace: boolean | null = null
+let _prevWaitFollowMin: number | null = null
+let _prevWaitFollowMax: number | null = null
+let _prevWaitEarlySec: number | null = null
+let _prevWaitWrongSound: boolean | null = null
 let _prevExportAudioEnabled: boolean | null = null
 let _prevHandColors: string | null = null
 let _prevTooltipsEnabled: boolean | null = null
@@ -1843,6 +1928,14 @@ const _unsubPrefs = useStore.subscribe((state) => {
     _prevShowNoteNamesOnKeyboard = state.showNoteNamesOnKeyboard
     _prevAutoCollapseDrawers = state.autoCollapseDrawers
     _prevStepThroughEnabled = state.stepThroughEnabled
+    _prevWaitModeEnabled = state.waitModeEnabled
+    _prevWaitScope = state.waitScope
+    _prevWaitChords = state.waitChords
+    _prevWaitFollowPace = state.waitFollowPace
+    _prevWaitFollowMin = state.waitFollowMin
+    _prevWaitFollowMax = state.waitFollowMax
+    _prevWaitEarlySec = state.waitEarlySec
+    _prevWaitWrongSound = state.waitWrongSound
     _prevExportAudioEnabled = state.exportAudioEnabled
     _prevHandColors = state.handColorLH + state.handColorRH
     _prevTooltipsEnabled = state.tooltipsEnabled
@@ -1930,6 +2023,14 @@ const _unsubPrefs = useStore.subscribe((state) => {
     state.showNoteNamesOnKeyboard !== _prevShowNoteNamesOnKeyboard ||
     state.autoCollapseDrawers !== _prevAutoCollapseDrawers ||
     state.stepThroughEnabled !== _prevStepThroughEnabled ||
+    state.waitModeEnabled !== _prevWaitModeEnabled ||
+    state.waitScope !== _prevWaitScope ||
+    state.waitChords !== _prevWaitChords ||
+    state.waitFollowPace !== _prevWaitFollowPace ||
+    state.waitFollowMin !== _prevWaitFollowMin ||
+    state.waitFollowMax !== _prevWaitFollowMax ||
+    state.waitEarlySec !== _prevWaitEarlySec ||
+    state.waitWrongSound !== _prevWaitWrongSound ||
     state.exportAudioEnabled !== _prevExportAudioEnabled ||
     state.handColorLH + state.handColorRH !== _prevHandColors ||
     state.tooltipsEnabled !== _prevTooltipsEnabled ||
@@ -2009,6 +2110,14 @@ const _unsubPrefs = useStore.subscribe((state) => {
     _prevShowNoteNamesOnKeyboard = state.showNoteNamesOnKeyboard
     _prevAutoCollapseDrawers = state.autoCollapseDrawers
     _prevStepThroughEnabled = state.stepThroughEnabled
+    _prevWaitModeEnabled = state.waitModeEnabled
+    _prevWaitScope = state.waitScope
+    _prevWaitChords = state.waitChords
+    _prevWaitFollowPace = state.waitFollowPace
+    _prevWaitFollowMin = state.waitFollowMin
+    _prevWaitFollowMax = state.waitFollowMax
+    _prevWaitEarlySec = state.waitEarlySec
+    _prevWaitWrongSound = state.waitWrongSound
     _prevExportAudioEnabled = state.exportAudioEnabled
     _prevHandColors = state.handColorLH + state.handColorRH
     _prevTooltipsEnabled = state.tooltipsEnabled
@@ -2094,6 +2203,14 @@ const _unsubPrefs = useStore.subscribe((state) => {
       showNoteNamesOnKeyboard: state.showNoteNamesOnKeyboard,
       autoCollapseDrawers: state.autoCollapseDrawers,
       stepThroughEnabled: state.stepThroughEnabled,
+      waitModeEnabled: state.waitModeEnabled,
+      waitScope: state.waitScope,
+      waitChords: state.waitChords,
+      waitFollowPace: state.waitFollowPace,
+      waitFollowMin: state.waitFollowMin,
+      waitFollowMax: state.waitFollowMax,
+      waitEarlySec: state.waitEarlySec,
+      waitWrongSound: state.waitWrongSound,
       exportAudioEnabled: state.exportAudioEnabled,
       handColorLH: state.handColorLH,
       handColorRH: state.handColorRH,

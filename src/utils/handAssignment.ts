@@ -229,6 +229,18 @@ export function findStavePairs(tracks: HandTrack<HandInput>[]): StavePair[] {
   byKey(i => `ch${tracks[i].channel}`, (a, b) => sameName(a, b) ? NAME_PAIR_MIN_GAP : CHANNEL_PAIR_MIN_GAP)
   byKey(i => nameOf(i) ? `name:${nameOf(i).toLowerCase()}` : null, () => NAME_PAIR_MIN_GAP)
 
+  // 4. two UNNAMED keyboard tracks of one family — a two-staff export that
+  //    wrote no names at all, each hand its own track and its own channel
+  //    (older exports and many conversions: the demo Mozart Rondo Alla Turca
+  //    is exactly this shape, two unnamed piano tracks on channels 0 and 1).
+  //    No name ever said "two instruments", so a clean two-hand shape — well
+  //    apart on average, hardly ever doubling a key — is the staves of one
+  //    instrument. Without this, each staff is split note by note on its own
+  //    and the top of the lower staff's arpeggios lands in the right hand,
+  //    which then makes a Wait Mode hand scope wait on the other hand's
+  //    (visually blue) notes.
+  byKey(i => nameOf(i) ? null : '~unnamed', () => CHANNEL_PAIR_MIN_GAP)
+
   return pairs
 }
 

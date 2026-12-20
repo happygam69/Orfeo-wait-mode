@@ -429,6 +429,16 @@ export default function PianoRoll() {
   const keyLayoutRef      = useRef<KeyLayout[]>([])
   const hitEffectsRef     = useRef<HitEffectsRenderer | null>(null)
   const storeRef          = useRef(useStore.getState())
+  // ── Wait Mode's play-ahead glide: a press ahead of the roll leaps the
+  // clock to the pressed note in one store step, and the roll used to cut
+  // to the new position instantly — a hard cut that read as a glitch rather
+  // than motion. While a glide is in flight (from = the pre-jump time,
+  // start/dur in ms) drawFrame eases the view from where it was to where
+  // the clock now is — fast (a fifth of a second or so, ease-out), but
+  // unmistakably a movement. Everything else (scrubs, seeks, the frame to
+  // frame walk) still lands instantly, exactly as before: only the wait
+  // jump arms the glide (the store-subscriber below).
+  const glideRef          = useRef<{ from: number; start: number; dur: number } | null>(null)
   // ── Redraw gating — the ticker below only pays for a full drawFrame() when
   // something drawFrame actually reads has changed, instead of unconditionally
   // every tick. Starts true so the first tick performs the initial draw.
@@ -465,6 +475,20 @@ export default function PianoRoll() {
   useEffect(() => useStore.subscribe((s) => {
     const prev = storeRef.current
     storeRef.current = s
+    // The play-ahead jump (hooks/useWaitMode.ts): a wait point was entered
+    // with the clock leaping forward to it (the early press's own beat).
+    // Arm the glide; the natural pause hovers (its move is backward and
+    // tiny) and every deliberate seek keeps landing instantly, as ever.
+    // A new song voids any glide in flight — its times are another world.
+    if (s.midi !== prev.midi) glideRef.current = null
+    else if (s.waitPausedAt !== prev.waitPausedAt && s.currentTime - prev.currentTime > 0.3) {
+      const gap = s.currentTime - prev.currentTime
+      glideRef.current = {
+        from: prev.currentTime,
+        start: performance.now(),
+        dur: Math.max(130, Math.min(300, 130 + 90 * Math.sqrt(gap))),
+      }
+    }
     // Hand colours (Settings › Appearance): refresh the canvas cache, redraw
     if (s.handColorLH !== prev.handColorLH || s.handColorRH !== prev.handColorRH) {
       HAND_LH_COLOR = hexVarToNumber(s.handColorLH, HAND_LH_COLOR)
@@ -869,6 +893,20 @@ export default function PianoRoll() {
         }
 
         const { midi, currentTime, tracks, detectedKey, zoomLevel, appTheme, keyboardSize, keyboardOctave, keyView: kv, keyViewLo: kvLo, keyViewHi: kvHi, showBarNumbers, barStarts: storeBars, noteEditorActive, showHandLabels, keyboardTopY, hitEffectsEnabled, hitEffectPattern, hitEffectBloomThreshold, hitEffectBloomIntensity, hitEffectBloomSpread, hitEffectColor } = storeRef.current
+        // ── The glide display time: eased from the pre-jump position while a
+        // play-ahead glide is in flight, the clock's own time otherwise —
+        // and the moment the glide ends. Scrubs and seeks never arm one, so
+        // they keep landing where they always did.
+        let drawTime = currentTime
+        {
+          const g = glideRef.current
+          if (g) {
+            const t = (performance.now() - g.start) / g.dur
+            if (t >= 1) glideRef.current = null
+            else drawTime = g.from + (currentTime - g.from) * (1 - Math.pow(1 - t, 3))
+          }
+        }
+        ;(window as any).__orfeoRollTime = drawTime
         const transpose   = (detectedKey as any)?.transpose ?? 0
         // a portable keyboard's lanes stay as narrow as a 61-key keyboard's
         const { view: keyView, lo: keyViewLo, hi: keyViewHi } = rollView(kv, kvLo, kvHi)
@@ -994,8 +1032,8 @@ export default function PianoRoll() {
 
         if (!midi) { editG.clear(); return }
 
-        const visStart = currentTime - visibleSecs * (1 - PLAYHEAD_RATIO)
-        const visEnd   = currentTime + visibleSecs * PLAYHEAD_RATIO
+        const visStart = drawTime - visibleSecs * (1 - PLAYHEAD_RATIO)
+        const visEnd   = drawTime + visibleSecs * PLAYHEAD_RATIO
 
         // ── Rebuild flat note array once per MIDI file load (or after edit) ──
         // Skipped entirely while actively editing — the edit-mode rebuild
@@ -1077,8 +1115,8 @@ export default function PianoRoll() {
             : (isSplitTrack || handColoringOn)
               ? (note.hand === 'L' ? HAND_LH_COLOR : HAND_RH_COLOR)
               : trackColorNum
-          const topY   = py - (note.time + note.duration - currentTime) * pps
-          const botY   = py - (note.time - currentTime) * pps
+          const topY   = py - (note.time + note.duration - drawTime) * pps
+          const botY   = py - (note.time - drawTime) * pps
           const noteH  = Math.max(botY - topY, MIN_NOTE_H)
 
           // New, not-yet-saved notes get no fill here — the edit overlay
@@ -1104,7 +1142,7 @@ export default function PianoRoll() {
         }
 
         // ── Edit overlay (drawn after notes so it renders on top) ─────────────
-        drawEditOverlay(py, pps, currentTime, midiMin, midiMax, transpose)
+        drawEditOverlay(py, pps, drawTime, midiMin, midiMax, transpose)
 
         // ── Note names in edit mode (Canvas2D over the PixiJS canvas) ───────
         if (noteEditorActive && NES.showNoteNamesRef.current && ctx && ov) {
@@ -1138,14 +1176,14 @@ export default function PianoRoll() {
 
         let currentBarIdx = 0
         for (let i = 0; i < bStarts.length; i++) {
-          if (bStarts[i] <= currentTime) currentBarIdx = i
+          if (bStarts[i] <= drawTime) currentBarIdx = i
         }
 
         ctx.font = `bold 11px ${FONT_MONO_STR}`
         ctx.textBaseline = 'alphabetic'
 
         for (let bi = 0; bi < bStarts.length; bi++) {
-          const barY = py - (bStarts[bi] - currentTime) * pps
+          const barY = py - (bStarts[bi] - drawTime) * pps
           if (barY > H + 20) continue
           if (barY < -20) break
 
@@ -2175,7 +2213,7 @@ export default function PianoRoll() {
       // 60x/second.
       app.ticker.add(() => {
         const { playbackState, noteEditorActive } = storeRef.current
-        if (playbackState !== 'playing' && !noteEditorActive && !dirtyRef.current) return
+        if (playbackState !== 'playing' && !noteEditorActive && !dirtyRef.current && !glideRef.current) return
         dirtyRef.current = false
         drawFrame()
         drawVelocityLane()

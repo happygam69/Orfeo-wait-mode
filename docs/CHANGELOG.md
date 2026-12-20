@@ -5,6 +5,113 @@
      list of 2–4 one-line bullets, then ### New / ### Changed / ### Fixed.
      Newest version at the top. -->
 
+## [Unreleased]
+
+### Changed
+- **Wait Mode glides to a note you played ahead of the roll.** The play-ahead press used to cut
+  the piano roll to the pressed note in a single frame — fast, as it should be, but reading as a
+  glitch rather than motion. The roll now eases the short way there in a fifth of a second or so:
+  unmistakably fast, unmistakably a movement. Scrubs and seeks still land instantly, exactly as
+  before — only the play-ahead jump glides.
+- **The play-ahead window now defaults to half a second.** A press is the next note's beat, and a
+  window wide enough to reach notes beyond the next one made runs of same-pitch notes —
+  C, C, C — feel wrong: with engine rebuilds and re-renders stacking up press after press, a
+  stalled frame could carry the clock past the next unplayed note and mark it history, so the
+  run skipped it outright (the wider the window, the harder the skips). Half a second covers a
+  player comfortably ahead of the roll without reaching past the note the press is for — and
+  the slider in Settings › Practice still sets it however you like. The skip itself is fixed
+  regardless of the window (below).
+- **Wait Mode plays ahead with you.** Playing a note a moment before the roll reached it used to
+  count for nothing: the press landed, the song paused at that very note anyway, and the same key had
+  to be struck again — and again on a slowed stretch, which made continuous play feel like a fight
+  with the app. A correct press of the next waited note now takes the song straight to that note,
+  however far ahead of the roll you are (within the play-ahead window, Settings › Practice — 0
+  turns it back to waiting for the roll; the default covers the demo songs' widest gaps). You lead,
+  the music follows: the accompaniment picks up from your note, and the stretch after it plays at
+  the pace your press implies. One key of a chord you play early jumps the roll to the chord and
+  waits there for the rest of it, already counting the key you played. What the skip jumps over is
+  ended honestly too — accompaniment notes whose written end falls inside the skipped stretch are
+  released as the jump lands, instead of ringing on with no note-off ever coming.
+- **Wait Mode follows your pace.** The music between the waited notes used to play at full tempo
+  however slowly you played, so slow practice came apart into bursts of accompaniment between
+  silences — notes, not a piece. It now plays in time with you, the way a patient teacher would:
+  take longer over a note and the music between the notes slows with you, keep time and it stays at
+  tempo. And while Orfeo waits, accompaniment notes ring on like a piano's instead of stopping the
+  instant the song pauses — each still ends at its own written end once you play on. How far the
+  following may slow or hurry is yours to set — Settings › Practice › "Slowest pace" and "Fastest
+  pace" (the slowest defaults to half tempo, so a long search is a pause in your tempo, not the
+  music crawling; set it to 100% and the accompaniment never drops below the tempo you chose).
+  "Follow my pace" turns the in-time accompaniment off for the old always-full-tempo behaviour.
+  (On the GM and Samples engines; the beta Native engine keeps to the tempo you chose.)
+
+### New
+- **Wait Mode: a wrong key plays a soft thud instead of its own note.** While Orfeo waits, a key
+  that is not one of the waited-for ones sounds as a short, low, muted thud — you hear the
+  mistake without the wrong note of the piece sounding, and without the punishing distorted
+  blast other practice apps use. Off in Settings › Practice ("A wrong key › Plays a soft thud
+  instead of its note") the wrong key sounds as itself, as before; the red flash stays either
+  way.
+- **Wait Mode** — playback pauses at each note or chord of the part you practise, and carries on when
+  you play it, on a MIDI keyboard or by clicking the on-screen keys. The part you play is silent in
+  Orfeo, so you hear yourself over the accompaniment. Choose what you practise — all notes, the right
+  hand or the left — and whether a chord needs one correct key or all of them together, in
+  Settings › Practice; a switch beside the loop in the top bar turns it on and off. The keys still to
+  play pulse on the keyboard, and a wrong key flashes red, so what you press is always visible.
+
+### Fixed
+- **A song that starts on its first wait note no longer played the accompaniment away from the
+  roll.** With the practised hand playing from the very first beat (the right hand of the demo
+  Rondo alla Turca), the wait pause landed in the same instant as the press of Play — before
+  the sound engine had built its player — and the pause found nothing to stop; the engine's
+  player then started anyway and the accompaniment played on alone, a song long, while the
+  clock and the piano roll stayed frozen at the start ("it does not move the piano roll but …
+  the blue notes start to play"). The engine now re-reads playback when its build actually
+  runs and stands down unless the song is really still playing: the wait stands at the first
+  note, and the first correct key starts the music, the ordinary way. A Pause or Stop pressed
+  while the engine was still building is covered by the same re-read.
+- **Wait Mode skipped notes on a run of same-pitch notes.** Each play-ahead press rebuilds the
+  engine, re-parses the practised-out file and re-renders the roll; press after press, a frame
+  could stall long enough that the clock covered a tenth of a second or more in one step — and
+  the run mistook its own clock's leap for a seek, arming past the very note the stretch was
+  heading for, so the pause never waited for it: the note was skipped, never played. A leap the
+  clock makes on its own can now never arm past an unplayed note — it holds at the first one
+  still ahead, and the pause takes it from there (late by the stall, never skipped). Deliberate
+  seeks — the scrub bar, the skip buttons — arm to where you sent them, exactly as before.
+- **A rapid second wait advance could flash the roll to the song's start.** The rebuilt GM
+  engine's player is published a moment after it is built; when two advances landed within that
+  moment, the older player's publication could still fire and expose a player that had already
+  been replaced — stopped, reporting position 0 — so for a frame or two the clock read the
+  song's start and the roll flashed there and back. A replaced player now never publishes.
+- **Wait Mode rewound to the song's start instead of waiting where you are.** Switching it on
+  mid-song (or scrubbing the playhead anywhere, with it on) made the next press of Play jump back to
+  the song's first note and wait there — the roll looked stuck at the beginning. A run now arms to
+  the playhead: everything at or before it is history, and the first practised note still ahead of
+  it is what waits. Play/Pause, the scrub bar, the skip buttons, the piano roll's wheel scrub, loop
+  wraps and count-ins all land the same way, and pressing Play during a wait skips that note
+  instead of leaving its keys pulsing while the song plays on.
+- **Wait Mode said nothing when a hand had nothing to practise.** A song whose notes aren't tagged
+  for the chosen hand (a string quartet, say, or a piano file the hand engine can't split) has no
+  wait points under that hand's scope, so Wait Mode just played the song through without pausing —
+  the piano seemingly playing on its own. Settings › Practice now says so in place of the hand's
+  help line, and points at "Hand tags" and the Note Editor for seeing and correcting which notes
+  belong to which hand.
+- **Wait Mode's hand scopes waited on the other hand's notes in a two-track piano with no track
+  names.** A two-staff export that writes no names — each hand its own track and its own channel,
+  the shape of the demo Mozart Rondo Alla Turca — wasn't read as the two staves of one piano, so
+  each staff was hand-split note by note on its own: the top of the lower staff's arpeggios landed
+  in the right hand, and choosing "Right hand" then paused the song for blue, left-hand notes.
+  Two unnamed keyboard tracks of one family, well apart and never doubling a key, are now the
+  staves — the upper one the right hand — so what you wait for is always the hand you chose, in
+  both Wait Mode and the Hand tags everywhere else.
+- **Wait Mode chopped the sound at every pause.** Both the pause at the next practised note and the
+  resume after a correct key sent an "all sound off" to every channel, so with notes less than a
+  second apart the accompaniment — and the key you had just played — was cut off mid-ring, and a key
+  clicked with the mouse was silent outright (struck, then killed within milliseconds). A wait pause
+  is legato now, like every practice app's: what is sounding keeps ringing, each accompaniment note
+  ends at its own written end, the sustain pedal is lifted at the song's own next pedal-up, and the
+  key you play rings until you let go of it. Manual Pause and Stop still stop the sound as before.
+  (On the GM and Samples engines; the beta Native engine pauses as a Pause button does.)
+
 ## [1.8.3] — 2. 12. 2026 — Guitar Pro files and small keyboards
 
 **In short**

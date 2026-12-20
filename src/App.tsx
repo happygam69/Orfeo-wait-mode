@@ -52,6 +52,7 @@ import { isTapCapturing, registerTap, cancelTap } from './utils/tapTempoSession'
 import { isCountingIn, cancelCountIn } from './utils/countInRunner'
 import { stepEvents } from './utils/stepThrough'
 import { useCountIn } from './hooks/useCountIn'
+import { useWaitMode } from './hooks/useWaitMode'
 import { CountInOverlay } from './components/CountInOverlay'
 import { useSupportNoteService } from './hooks/useSupportNote'
 import { isExporting } from './audio/exportAudio'
@@ -82,6 +83,7 @@ export default function App() {
   useMetronome()
   useCountIn()
   useChordSequence()
+  useWaitMode()
 
   // ── Mixer Console — Ctrl+Shift+M toggles open; also wired to the Console drawer icon ──
 

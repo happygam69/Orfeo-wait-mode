@@ -132,7 +132,11 @@ const HAND_MAP_PREFIX = 'ORFEO_HAND_MAP:'
 // fresh — otherwise a file saved before a fix would carry the old, wrong
 // tags forever, since the whole point of the hint is to *skip* recomputing.
 // Cheap to recompute (same single track, no merge), so there's no reason not to.
-export const HAND_ENGINE_VERSION = 14
+// v15: findStavePairs rule 4 — two UNNAMED keyboard tracks of one family on
+// separate channels now pair as staves (the unnamed two-track export shape,
+// e.g. the demo Rondo Alla Turca); before, each staff was split note by
+// note and the top of the lower staff's arpeggios landed in the right hand.
+export const HAND_ENGINE_VERSION = 15
 
 export interface TextMeta {
   type: 'text'

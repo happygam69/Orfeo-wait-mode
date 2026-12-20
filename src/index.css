@@ -725,3 +725,13 @@ textarea:focus-visible,
 @keyframes orfeo-countin-pop { from { transform: scale(1.25); opacity: 0.2 } to { transform: scale(1); opacity: 0.85 } }
 .orfeo-countin-pop { animation: orfeo-countin-pop 0.15s ease-out }
 @media (prefers-reduced-motion: reduce) { .orfeo-countin-pop { animation: none } }
+
+/* Wait Mode — a key Orfeo is paused waiting for pulses via filter, so the
+   inline background/glow styles it sits next to are unaffected (Keyboard.tsx
+   and the top-bar button both use it; same trick as orfeo-loop-blink) */
+@keyframes orfeo-wait-pulse {
+  0%, 100% { filter: brightness(1); }
+  50%       { filter: brightness(1.8); }
+}
+.orfeo-wait-pulse { animation: orfeo-wait-pulse 1.1s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .orfeo-wait-pulse { animation: none } }

@@ -17,6 +17,7 @@ import { programTimeline, programAt } from '../audio/programTimeline'
 import { volumeAt, expressionAt, valueAt, volumeRatio } from '../audio/songVolume'
 import { useMidiSettings, latencyOffsetSec, midiPrefsReady } from '../store/midiSettings'
 import { isShown } from '../utils/trackShown'
+import { waitMutesNote, waitRingingAt, waitFollowLive, waitTailMs, waitJumpFrom, isDrumTrack, type WaitRingingNote, type WaitRingingPedal } from '../utils/waitMode'
 import { t } from '../utils/i18n'
 
 // ── Live edit-buffer awareness — mirrors useAudioEngine.ts's activeMidiData().
@@ -378,12 +379,84 @@ function resetSustainPedals() {
 }
 
 // ── Cancel all pending note timeouts and silence the synth ───────────────────
+// The hard stop: pending schedule, wait tails, voices, pedals — everything.
+// A Wait Mode pause/resume never comes through here (softClearSchedule and
+// waitTailsSamples below are its legato path instead).
 function clearSchedule() {
   _schedule.forEach(t => clearTimeout(t))
   _schedule.length = 0
+  for (const t of _waitTailTimers) clearTimeout(t.timer)
+  _waitTailTimers.clear()
   if (_refillTimer) { clearInterval(_refillTimer); _refillTimer = null }
   try { _synth?.stopAll(true) } catch {}
   resetSustainPedals()
+}
+
+// ── Wait Mode soft pause/resume ───────────────────────────────────────────────
+// True while a wait pause/resume cycle is in flight: those are the only
+// ones that must NOT silence the synth (a Wait Mode pause is legato — the
+// accompaniment rings through the wait, the same way Synthesia's practice
+// does). Everything else (manual Pause, Stop, engine switch, rebuild) still
+// goes through clearSchedule()'s hard stopAll.
+let _waitSoft = false
+// Cancel the schedule without silencing what's already sounding.
+function softClearSchedule() {
+  _schedule.forEach(t => clearTimeout(t))
+  _schedule.length = 0
+  if (_refillTimer) { clearInterval(_refillTimer); _refillTimer = null }
+}
+// ── End what's ringing at its own musical end ────────────────────────────────
+// A wait pause discards the pending schedule (note-ons the clock never
+// reached, and the note-offs of what is sounding), so without this a
+// sustained accompaniment voice would ring through the whole wait — and
+// past it, for the rebuilt schedule starts at the pause position and never
+// re-sends the note-off of a note that began before it. Each ringing note
+// gets its note-off at its written end; a channel with the pedal down gets
+// the pedal lifted at the song's own next pedal-up (that is what releases
+// pedal-caught voices, whose written end already passed).
+//
+// The tails live in their own set, not _schedule: they must survive the
+// resume's softClearSchedule (the fresh schedule never covers notes that
+// began before it); clearSchedule() above is what ends them with everything
+// else on a real stop.
+const _waitTailTimers = new Set<WaitTailSamples>()
+// One ringing tail with its written file-time, so a resume can reschedule
+// whatever never came due during the wait (see rescheduleWaitTailsSamples).
+interface WaitTailSamples { endSec: number; fire: () => void; timer: ReturnType<typeof setTimeout> }
+function waitTailsSamples(nowSec: number) {
+  for (const t of _waitTailTimers) clearTimeout(t.timer)
+  _waitTailTimers.clear()
+  if (!useStore.getState().waitModeEnabled) return
+  const midiData = activeMidiData()
+  if (!midiData || !_synth) return
+  const s = useStore.getState()
+  const ratio = s.bpm / s.originalBpm
+  const at = (fileSec: number) => Math.max(0, (fileSec - nowSec) / ratio * 1000)
+  // fromSec: where a play-ahead jump leapt from — the skipped stretch's
+  // note-offs and pedal-ups come back as tails too, ended at the pause
+  const { notes, pedals } = waitRingingAt(midiData, s.tracks, s.waitScope, nowSec, s.detectedKey?.transpose ?? 0, waitJumpFrom() ?? undefined)
+  for (const n of notes as WaitRingingNote[]) {
+    // floored: a note whose written end falls due right after the pause
+    // rings on a moment longer instead of stopping dead mid-search; one
+    // whose end a play-ahead jump already passed ends at the pause
+    const tail: WaitTailSamples = { endSec: n.endSec, fire: () => { try { _synth?.noteOff(n.ch, n.midi) } catch {} }, timer: null as unknown as ReturnType<typeof setTimeout> }
+    tail.timer = setTimeout(() => { _waitTailTimers.delete(tail); tail.fire() }, waitTailMs(n.endSec, nowSec, ratio))
+    _waitTailTimers.add(tail)
+  }
+  for (const p of pedals as WaitRingingPedal[]) {
+    // never floored — a pedal lift is the sheet's own instruction
+    const tail: WaitTailSamples = { endSec: p.upSec, fire: () => { try { ;(_synth as any)?.controllerChange(p.ch, 64, 0) } catch {} }, timer: null as unknown as ReturnType<typeof setTimeout> }
+    tail.timer = setTimeout(() => { _waitTailTimers.delete(tail); tail.fire() }, at(p.upSec))
+    _waitTailTimers.add(tail)
+  }
+}
+// A wait resume: the tails still ringing land back on the beat the sheet
+// wrote for them, scaled by the pace the stretch now plays at.
+function rescheduleWaitTailsSamples(fromSec: number, effRatio: number) {
+  for (const t of _waitTailTimers) {
+    clearTimeout(t.timer)
+    t.timer = setTimeout(() => { _waitTailTimers.delete(t); t.fire() }, Math.max(0, (t.endSec - fromSec) / effRatio * 1000))
+  }
 }
 
 // ── Hardware-input/preview channel setup — program 0, full volume on ch 15 ──
@@ -629,17 +702,36 @@ function wakeContext() {
 function buildSamplesPlayer(startSec: number) {
   if (!_synthReady || !_synth) return
   wakeContext()
-  clearSchedule(); clearAllKeys()
+  const softResume = _waitSoft
+  if (_waitSoft) {
+    // Wait Mode resume: cancel the pending schedule without silencing the
+    // ringing tails — the fresh schedule takes the clock from here, and the
+    // player's own just-pressed keys must keep their sound too.
+    _waitSoft = false
+    softClearSchedule()
+  } else {
+    clearSchedule()
+  }
+  clearAllKeys()
   applyChannelVolumes()
 
-  const { tracks, bpm, originalBpm, detectedKey, hitEffectScope } = useStore.getState()
+  const { tracks, bpm, originalBpm, detectedKey, hitEffectScope, waitModeEnabled, waitFollowPace } = useStore.getState()
   const midiData = activeMidiData()
   if (!midiData) return
 
   _epochTracks = tracks
   _epochMidiData = midiData
   _epochTranspose = detectedKey?.transpose ?? 0
-  _epochRatio = bpm / originalBpm
+  // Follow my pace: during a Wait Mode stretch everything the schedule does
+  // — note delays, note-off lengths, pedals, lights — runs at the player's
+  // own pace on top of the tempo they chose (utils/waitMode.ts), and the
+  // store's fallback clock (usePlayback.ts) advances at the same rate.
+  _epochRatio = (bpm / originalBpm) * ((waitModeEnabled && waitFollowPace) ? waitFollowLive() : 1)
+  if (softResume) {
+    // tails still ringing from before the pause land back on the sheet's
+    // own beat for the stretch now playing (at its followed pace)
+    rescheduleWaitTailsSamples(startSec, _epochRatio)
+  }
   _epochHasSolo = tracks.some(t => t.solo)
   _epochHitEffectScope = hitEffectScope
   _epochStartPerf = performance.now()
@@ -736,11 +828,15 @@ function refillSchedule() {
     const defaultColor = ts.color ?? amberHex()
     const homogeneousTrack = _homogeneousCache.get(track.index) ?? false
     const ch = track.channel
+    // Wait Mode: the practised part is the player's — neither sounded nor lit
+    const { waitModeEnabled, waitScope } = useStore.getState()
+    const waitShown = isShown(ts, _epochHasSolo)
 
     let cursor = _noteCursor.get(track.index) ?? track.notes.length
     while (cursor < track.notes.length && track.notes[cursor].time < targetFileSec) {
       const note = track.notes[cursor]
       cursor++
+      if (waitMutesNote(waitShown, note, waitScope, waitModeEnabled, isDrumTrack(track))) continue
       const delay = Math.max(0, (note.time - nowFileSec()) / _epochRatio * 1000)
       const durMs = Math.max(note.duration / _epochRatio * 1000, 40)
       const midiNum = note.midi + _epochTranspose
@@ -1049,6 +1145,9 @@ export function useSamplesEngine() {
     const scheduleSignature = (ts: ReturnType<typeof useStore.getState>['tracks']) =>
       ts.map(t => (t.muted ? 'm' : t.solo ? 's' : '.') + (t.showOnKeyboard ? 'k' : '.') + (t.visible ? 'v' : '.') + t.program).join(',')
     let prevSignature = scheduleSignature(useStore.getState().tracks)
+    // Wait Mode changes which notes are the player's (muted in playback),
+    // so a scope or on/off change while playing needs a full reschedule
+    let prevWaitSig = useStore.getState().waitModeEnabled ? useStore.getState().waitScope : ''
 
     const unsub = useStore.subscribe((state) => {
       const engineChanged = state.audioEngine !== prevAudioEngine
@@ -1075,6 +1174,9 @@ export function useSamplesEngine() {
       const transposeChanged = (state.detectedKey?.transpose ?? 0) !== prevTranspose
       const signature = scheduleSignature(state.tracks)
       const tracksChanged = signature !== prevSignature
+      const waitSig = state.waitModeEnabled ? state.waitScope : ''
+      const waitChanged = waitSig !== prevWaitSig
+      prevWaitSig = waitSig
 
       prevBpm = state.bpm
       prevTranspose = state.detectedKey?.transpose ?? 0
@@ -1086,10 +1188,21 @@ export function useSamplesEngine() {
       } else if (ps === 'playing' && pp !== 'playing') {
         buildSamplesPlayer(state.currentTime)
       } else if (ps === 'paused' && pp === 'playing') {
-        clearSchedule(); clearAllKeys()
+        if (state.waitPausedAt != null && state.waitModeEnabled) {
+          // Wait Mode pause — legato: cancel the pending schedule (a paused
+          // clock must schedule nothing new) but keep every sounding voice,
+          // ended musically by waitTailsSamples(); no stopAll().
+          _waitSoft = true
+          softClearSchedule()
+          waitTailsSamples(state.currentTime)
+          clearAllKeys()
+        } else {
+          _waitSoft = false
+          clearSchedule(); clearAllKeys()
+        }
       } else if (ps === 'stopped' && pp !== 'stopped') {
         clearSchedule(); clearAllKeys()
-      } else if (ps === 'playing' && (bpmChanged || transposeChanged || tracksChanged)) {
+      } else if (ps === 'playing' && (bpmChanged || transposeChanged || tracksChanged || waitChanged)) {
         buildSamplesPlayer(state.currentTime)
       }
     })

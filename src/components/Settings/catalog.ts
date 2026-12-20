@@ -24,7 +24,7 @@ export type SettingId =
   | 'soundEngine' | 'soundFonts' | 'autoLevel' | 'exportAudio'
   | 'showDemo' | 'chordTranscription' | 'openWith' | 'showLyrics' | 'tags' | 'practiceQueue'
   | 'noteEditor' | 'unsavedWarning' | 'saveTrackChanges' | 'tapTempo' | 'tempoWarnings' | 'countIn' | 'skipEmptyBars' | 'handAssignment' | 'loopRegion' | 'focusMode'
-  | 'stepThrough' | 'chordPrompter' | 'closePanels' | 'handTags' | 'trackVu'
+  | 'stepThrough' | 'waitMode' | 'chordPrompter' | 'closePanels' | 'handTags' | 'trackVu'
   | 'displaySystem' | 'accidentals' | 'chordTracking' | 'chordReading' | 'chordNaming'
   | 'keyRange' | 'portableKeyboards' | 'showOctaves' | 'showNoteNames' | 'reflectPianoRoll' | 'preciseScrubTime' | 'explorerPause' | 'mutedOnRoll' | 'tempoDisplay'
   | 'rollZoom' | 'barNumbers' | 'playbar' | 'visualEffects'
@@ -145,6 +145,9 @@ export const SETTINGS: SettingInfo[] = [
   { id: 'stepThrough', group: 'practice', name: t`Step Through`, summary: t`Step through a song note by note with\n==←== and ==→==.`,
     description: t`Each press of ← or → (or the arrows in the keyboard bar) steps back or forward to the next note or chord, plays it, lights it and moves the playhead there. Shift jumps a whole bar.`,
     keywords: 'step through arrows next previous note chord solo transcribe learn slow' },
+  { id: 'waitMode', group: 'practice', name: t`Wait Mode`, summary: t`Playback pauses at each practised note until you play it.`,
+    description: t`With Wait Mode on, the song pauses just before each note or chord of the part you practise, and carries on when you play it — on your MIDI keyboard or by clicking the on-screen keys. The keys it waits for pulse on the keyboard; wrong keys flash red. The part you play is silent in Orfeo, so you hear yourself over the accompaniment.\nChoose what you practise below, and whether a chord needs one key or all of them together. A track hidden from the piano roll is never waited for, and drums never are.`,
+    keywords: 'wait mode practice play along learn hands melody chords pause until press correct keys synthesia' },
   { id: 'chordPrompter', group: 'practice', name: t`Chord Prompter`, summary: t`Past, current and upcoming chords during playback.`,
     description: t`Shows past, current and upcoming chords during playback. Click the prompter icon above the keyboard to show it.`,
     keywords: 'chords prompter upcoming' },

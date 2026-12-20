@@ -103,6 +103,14 @@ telemetry; MIDI files are processed entirely on your device.
   and highest key), and a keyboard with lighted keys can show the song's notes
 - **Step Through** — walk through a song one note or chord at a time with `→` and
   `←`, at your own pace
+- **Wait Mode** — playback pauses at each note or chord until you play it;
+  practise everything as written, or one hand, with the rest as your
+  accompaniment — and the accompaniment between the notes follows your pace,
+  as far as you let it (Settings › Practice; GM and Samples engines). Play a
+  little ahead of the roll and it still counts: within the play-ahead window
+  the next note you play takes the song straight to that note. A wrong key
+  while Orfeo waits plays a soft thud instead of its own note, so the
+  mistake is heard gently
 
 ### Chord & Scale Explorers
 

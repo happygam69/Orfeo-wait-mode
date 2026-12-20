@@ -1,6 +1,6 @@
 import { useCallback, useRef, useEffect, useState } from 'react'
 import {
-  Play, Pause, SkipBack, SkipForward, Repeat,
+  Play, Pause, SkipBack, SkipForward, Repeat, Hourglass,
   FolderOpen, RotateCcw, ChevronUp, ChevronDown, Check,
   Rewind, FastForward,
 } from 'lucide-react'
@@ -84,6 +84,11 @@ export default function TopBar() {
   const loopStart          = useStore((s) => s.loopStart)
   const loopEnd            = useStore((s) => s.loopEnd)
   const setLoopRegionActive = useStore((s) => s.setLoopRegionActive)
+  // Wait Mode (Settings › Practice): pauses playback at each practised note
+  // until the player plays it — the transport's one-click switch for it
+  const waitModeEnabled = useStore((s) => s.waitModeEnabled)
+  const setWaitModeEnabled = useStore((s) => s.setWaitModeEnabled)
+  const waitPausedAt = useStore((s) => s.waitPausedAt)
   const setBpm = useStore((s) => s.setBpm)
   const resetBpm = useStore((s) => s.resetBpm)
   const detectedKey = useStore((s) => s.detectedKey)
@@ -511,6 +516,16 @@ by a semitone (max −12).`}><ChevronDown size={10} /></ArrowBtn>
               </span>
             )}
           </div>
+          {/* ── Wait Mode — pauses at each practised note until it is played.
+              Pulses while the song is actually held at a note. ── */}
+          <TBtn
+            onClick={() => setWaitModeEnabled(!waitModeEnabled)}
+            disabled={!midi} active={waitModeEnabled} pulse={waitPausedAt != null}
+            title={waitModeEnabled ? t`Wait Mode on` : t`Wait Mode off`}
+            description={t`Playback pauses at each note or chord of the part you practise, until you play it. Which part that is — and whether a chord needs every key — is in Settings › Practice.`}
+          >
+            <Hourglass size={13} strokeWidth={1.5} />
+          </TBtn>
         </div>
         {/* Scrub + loop strip — shared column; width: min(100%, 400px) centers both at
             the same visual width as the old scrub content (34+6+320+6+34 = 400px).
@@ -1046,15 +1061,15 @@ function ArrowBtn({ children, onClick, disabled, title, description }: {
   return title ? <Tooltip title={title} description={description} placement="bottom">{button}</Tooltip> : button
 }
 
-function TBtn({ children, onClick, disabled, accent, active, blink, title, description, large, oneLine }: {
+function TBtn({ children, onClick, disabled, accent, active, blink, pulse, title, description, large, oneLine }: {
   children: React.ReactNode; onClick?: () => void; disabled?: boolean
-  accent?: boolean; active?: boolean; blink?: boolean; title?: string; description?: string; large?: boolean; oneLine?: boolean
+  accent?: boolean; active?: boolean; blink?: boolean; pulse?: boolean; title?: string; description?: string; large?: boolean; oneLine?: boolean
 }) {
   const sz = large ? 46 : 32
   const isAmber = active || accent || blink
   const button = (
     <button onClick={onClick} disabled={disabled}
-      className={blink ? 'loop-nudge-blink' : undefined}
+      className={blink ? 'loop-nudge-blink' : pulse ? 'orfeo-wait-pulse' : undefined}
       style={{
         width: sz, height: sz,
         display: 'flex', alignItems: 'center', justifyContent: 'center',

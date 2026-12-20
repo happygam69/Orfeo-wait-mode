@@ -15,6 +15,7 @@ import { useMidiSettings, latencyOffsetSec, midiPrefsReady } from '../store/midi
 import { useNativeEngine, nativeLightKey, nativeLivePiano } from '../audio/useNativeEngine'
 import { nativeCall } from '../audio/nativeClient'
 import { isShown } from '../utils/trackShown'
+import { waitStrippedRaw, waitMutesNote, waitRingingAt, waitFollowLive, waitTailMs, waitJumpFrom, buildStillWanted, isDrumTrack, type WaitRingingNote, type WaitRingingPedal } from '../utils/waitMode'
 
 let _jzzReady = false
 let _jzzInitP: Promise<void> | null = null
@@ -178,9 +179,18 @@ function clearLightSchedule() {
 function destroyPlayer() {
   try { _player?.stop() } catch {}
   _player = null
+  // A player built 50 ms ago may not have been exposed as __orfeoPlayer yet
+  // (buildPlayer publishes it on a short delay). If a second wait advance
+  // already replaced it, that pending expose would publish a STOPPED player —
+  // one whose positionMS() reads 0, sending the clock and the roll flashing
+  // to the song's start for a frame or two. The player of the moment is
+  // published only by its own build; an older one never publishes at all.
+  if (_exposeTimer) { clearTimeout(_exposeTimer); _exposeTimer = null }
   ;(window as any).__orfeoPlayer = null
   _warmupPromise = null   // allow re-warm on next edit-mode entry
 }
+// The delayed publication of the built player (see buildPlayer)
+let _exposeTimer: ReturnType<typeof setTimeout> | null = null
 
 // ── Live edit-buffer awareness — once the Note Editor holds a REAL unsaved
 // edit (NES.dirty), playback must schedule from that buffer, not the
@@ -206,7 +216,7 @@ function activeMidiData(): any {
 // Repopulates _mutedCh and rebuilds the key-lighting schedule from currentTime.
 // Called on track-state changes during playback so the filter takes effect instantly.
 function updateMutedChannels() {
-  const { tracks, bpm, originalBpm, detectedKey, currentTime, hitEffectScope } = useStore.getState()
+  const { tracks, bpm, originalBpm, detectedKey, currentTime, hitEffectScope, waitModeEnabled, waitScope } = useStore.getState()
   const midiData = activeMidiData()
   if (!midiData || !_player) return
   const hasSolo = tracks.some((t: any) => t.solo)
@@ -239,6 +249,8 @@ function updateMutedChannels() {
       // (unscaled) times, then scale the gap — not the other way around,
       // which only agreed with reality when currentTime was 0.
       if (note.time < currentTime) continue
+      // Wait Mode: the player's own notes are never lit by the app
+      if (waitMutesNote(isShown(ts, hasSolo), note, waitScope, waitModeEnabled, isDrumTrack(track))) continue
       const delay = (note.time - currentTime) / ratio * 1000
       const durMs = Math.max(note.duration / ratio * 1000, 40)
       const midiNum = note.midi + transpose
@@ -264,7 +276,13 @@ function updateMutedChannels() {
 // prepared player is used once, and only for the exact same song bytes. ──
 let _prepared: { raw: ArrayBuffer; player: any } | null = null
 function currentRaw(): ArrayBuffer | undefined {
-  return (NES.dirty && NES.editMidi) ? editableCopyToBuffer(NES.editMidi) : (useStore.getState().midi as any)?._raw
+  const raw = (NES.dirty && NES.editMidi) ? editableCopyToBuffer(NES.editMidi) : (useStore.getState().midi as any)?._raw
+  // Wait Mode: the practised part is taken out of the bytes themselves —
+  // the player sounds it. The other engines skip the same notes in their
+  // own loops (waitMutesNote, utils/waitMode.ts).
+  const s = useStore.getState()
+  if (raw && s.waitModeEnabled) return waitStrippedRaw(raw, activeMidiData(), s.tracks, s.waitScope)
+  return raw
 }
 async function prepareStart() {
   try {
@@ -280,6 +298,22 @@ async function prepareStart() {
 function buildPlayer(startSec: number) {
   if (!_jzzReady || !_port) return
   try {
+    // ── The build must still be wanted by the time it runs ────────────────
+    // This runs late — through initJZZ()'s promise — after the store flush
+    // that asked for it. A Wait Mode pause can win that race: when the song
+    // starts on top of its first wait point, the pause fires in the same
+    // flush as Play itself, long before any player exists for the pause
+    // branch to pause; starting the built player anyway would set the
+    // accompaniment playing with nobody left to stop it, while the clock
+    // and the roll stay frozen at the wait (buildStillWanted, utils/
+    // waitMode.ts, has the story). A Pause or Stop pressed while a cold
+    // synth was still building is caught by the same re-read. Standing down
+    // leaves the prepared player for the resume that follows — the wait
+    // advance rebuilds from where the store actually is.
+    if (!buildStillWanted(useStore.getState().playbackState)) {
+      console.info('[Orfeo GM] buildPlayer stood down — playback is no longer playing')
+      return
+    }
     // Play from the Note Editor's live edit buffer once it holds a real edit,
     // not the untouched store copy — see activeMidiData() above for why this
     // is gated on NES.dirty, not just NES.editMidi being non-null. Computed
@@ -288,9 +322,15 @@ function buildPlayer(startSec: number) {
     const raw = currentRaw()
     if (!raw) { console.warn('[Orfeo GM] buildPlayer: no raw bytes available, dirty=', NES.dirty, 'editMidi=', !!NES.editMidi); return }
     destroyPlayer(); clearAllKeys(); clearLightSchedule()
-    const { tracks, bpm, originalBpm, detectedKey, hitEffectScope } = useStore.getState()
+    const { tracks, bpm, originalBpm, detectedKey, hitEffectScope, waitModeEnabled, waitScope, waitFollowPace } = useStore.getState()
     const transpose = detectedKey?.transpose ?? 0
     const ratio = bpm / originalBpm
+    // Follow my pace: during a Wait Mode stretch the engines run at the
+    // player's own pace, set at each advance (utils/waitMode.ts). The clock
+    // syncs from the player itself (positionMS), so the roll, the wait
+    // points and the lights all follow the same slowed (or hurried) audio.
+    const follow = (waitModeEnabled && waitFollowPace) ? waitFollowLive() : 1
+    const eff = ratio * follow
     const midiData = activeMidiData()
     const hasSolo = tracks.some((t: any) => t.solo)
     _mutedCh = new Set<number>()
@@ -327,7 +367,7 @@ function buildPlayer(startSec: number) {
       ;(window as any).__orfeoPlayer = null
       clearAllKeys()
     }
-    player.speed(ratio)
+    player.speed(eff)
     player.play()
     // when playback really started (the count-in learns this delay)
     ;(window as any).__orfeoEngineStartedAt = performance.now()
@@ -338,10 +378,37 @@ function buildPlayer(startSec: number) {
     // the jump. Applying our volume AFTER play()/jumpMS() makes it the last
     // word regardless — this is what was making resume (and any seek while
     // playing) land much quieter than a fresh start, which never jumps.
-    if (startSec > 0.1) player.jumpMS(Math.floor(startSec * 1000))
+    // The threshold is near-zero, not 0.1: Wait Mode resumes exactly at a
+    // pause position, which early in a song can be a fraction of a second —
+    // resuming without the jump replayed from 0 instead, walking the clock
+    // backwards and re-arming the note group just played.
+    // Wait Mode resume: jumpMS() fires the same all-sound-off burst pause()
+    // does (synchronously, straight through _emit()), which would cut the
+    // ringing accompaniment tails and the key the player just pressed. So
+    // for a soft resume the player is disconnected around the jump and
+    // reconnected after — play()'s own synchronous tick emits nothing but
+    // header events (tempo; the bookkeeping happens inside _receive before
+    // _emit), so nothing audible is lost by the detour.
+    const soft = _waitSoft
+    if (soft) { try { player.disconnect() } catch {} }
+    _waitSoft = false
+    if (soft) _waitSoftResumes++
+    if (startSec > 0.01) player.jumpMS(Math.floor(startSec * 1000))
+    if (soft) {
+      try { player.connect(_port) } catch {}
+      // the tails still ringing from before the pause land back on the
+      // sheet's own beat for the stretch now playing (at its followed pace)
+      rescheduleWaitTails(startSec, eff)
+    }
     applyMasterVolume(useStore.getState().masterVolume)
     _player = player
-    setTimeout(() => { ;(window as any).__orfeoPlayer = player }, 50)
+    if (_exposeTimer) clearTimeout(_exposeTimer)
+    _exposeTimer = setTimeout(() => {
+      _exposeTimer = null
+      // a later build has replaced this player since (destroyPlayer cleared
+      // the timer with it) — only its own publication lands
+      if (_player === player) (window as any).__orfeoPlayer = player
+    }, 50)
 
     for (const track of midiData.tracks) {
       const ts = tracks.find((t: any) => t.index === track.index)
@@ -354,8 +421,12 @@ function buildPlayer(startSec: number) {
       for (const note of track.notes) {
         // Same fix as useSamplesEngine.ts's identical pattern — see its comment.
         if (note.time < startSec) continue
-        const delay = (note.time - startSec) / ratio * 1000
-        const durMs = Math.max(note.duration / ratio * 1000, 40)
+        // Wait Mode: the player's own notes are never lit by the app
+        if (waitMutesNote(isShown(ts, hasSolo), note, waitScope, waitModeEnabled, isDrumTrack(track))) continue
+        // eff, not ratio: during a Wait Mode stretch the lights follow the
+        // followed pace the audio plays at
+        const delay = (note.time - startSec) / eff * 1000
+        const durMs = Math.max(note.duration / eff * 1000, 40)
         const midiNum = note.midi + transpose
         // Purely visual, same output-latency compensation as above.
         const t = setTimeout(() => {
@@ -417,8 +488,78 @@ export function liveReset(): void {
 
 function stopAudio() {
   destroyPlayer(); clearLightSchedule(); clearAllKeys()
+  _waitSoft = false
+  clearWaitTails()
   if (_port) {
     try { for (let ch = 0; ch < 16; ch++) _port.send([0xB0 | ch, 123, 0]) } catch {}
+  }
+}
+
+// ── Wait Mode tails: end what's ringing at its own musical end ───────────────
+// pauseAt pauses the clock 0.15 s before the practised note, and the JZZ
+// player is paused (then discarded on resume), so the note-offs it would
+// still have sent never come. Without this, a sustained accompaniment voice
+// would ring through the whole wait — and past it, for the resumed player
+// never re-sends a note-off that lies before its own start position. Each
+// ringing note gets its note-off at its written end; a channel with the
+// pedal down gets the pedal lifted at the song's own next pedal-up (that is
+// what releases pedal-caught voices, whose written end already passed).
+const _waitTails = new Set<WaitTail>()
+// True while a wait pause/resume cycle is in flight — the only pauses and
+// resumes that must NOT cut what's sounding (see the pause branch below and
+// buildPlayer's jumpMS guard).
+let _waitSoft = false
+// E2E diagnostics (scripts/e2e-waitmode.mjs reads this): how many pauses
+// and resumes went the legato path. Zero after a Wait Mode session means
+// the soft path never ran; softResumes stays 0 when the GM synth couldn't
+// open at all (gmPort false), in which case there is no audio to protect.
+let _waitSoftPauses = 0
+let _waitSoftResumes = 0
+;(window as any).__orfeoWaitAudio = () => ({ softPauses: _waitSoftPauses, softResumes: _waitSoftResumes, tails: _waitTails.size, gmPort: !!_port, followNow: waitFollowLive() })
+// One ringing tail: the note-off (or pedal-up) the paused player would have
+// sent, kept with its written file-time so a resume can reschedule whatever
+// never came due during the wait (see rescheduleWaitTails).
+interface WaitTail { endSec: number; fire: () => void; timer: ReturnType<typeof setTimeout> }
+function clearWaitTails() {
+  for (const t of _waitTails) clearTimeout(t.timer)
+  _waitTails.clear()
+}
+function scheduleWaitTails() {
+  clearWaitTails()
+  if (!_port) return
+  const s = useStore.getState()
+  if (!s.waitModeEnabled) return
+  const midiData = activeMidiData()
+  if (!midiData) return
+  const ratio = s.bpm / s.originalBpm
+  const now = s.currentTime
+  // fromSec: where a play-ahead jump leapt from — the skipped stretch's
+  // note-offs and pedal-ups come back as tails too, ended at the pause
+  const { notes, pedals } = waitRingingAt(midiData, s.tracks, s.waitScope, now, s.detectedKey?.transpose ?? 0, waitJumpFrom() ?? undefined)
+  const add = (endSec: number, delayMs: number, fire: () => void) => {
+    const tail: WaitTail = { endSec, fire, timer: null as unknown as ReturnType<typeof setTimeout> }
+    tail.timer = setTimeout(() => { _waitTails.delete(tail); fire() }, delayMs)
+    _waitTails.add(tail)
+  }
+  for (const n of notes as WaitRingingNote[]) {
+    // floored: a note whose written end falls due right after the pause
+    // rings on a moment longer instead of stopping dead mid-search; one
+    // whose end a play-ahead jump already passed ends at the pause
+    add(n.endSec, waitTailMs(n.endSec, now, ratio), () => { try { _port?.send([0x80 | n.ch, n.midi, 0]) } catch {} })
+  }
+  for (const p of pedals as WaitRingingPedal[]) {
+    // never floored — a pedal lift is the sheet's own instruction
+    add(p.upSec, Math.max(0, (p.upSec - now) / ratio * 1000), () => { try { _port?.send([0xB0 | p.ch, 64, 0]) } catch {} })
+  }
+}
+// A wait resume: the tails that never came due during the wait land back on
+// the beat the sheet wrote for them, scaled by the pace the stretch now
+// plays at (Follow my pace). Tails already ended during the wait are gone —
+// nothing to reschedule.
+function rescheduleWaitTails(fromSec: number, effRatio: number) {
+  for (const t of _waitTails) {
+    clearTimeout(t.timer)
+    t.timer = setTimeout(() => { _waitTails.delete(t); t.fire() }, Math.max(0, (t.endSec - fromSec) / effRatio * 1000))
   }
 }
 
@@ -475,6 +616,10 @@ export function useAudioEngine() {
   const schedulingRef = useRef(false)
   // ── Track audioEngine so we can react to engine switches ────────────────
   const prevAudioEngineRef = useRef<string>(useStore.getState().audioEngine)
+  // ── Wait Mode mutes the practised part in the played bytes themselves, so
+  // a scope or on/off change while playing needs the same full rebuild a
+  // tempo change gets ──
+  const prevWaitSigRef = useRef<string>(useStore.getState().waitModeEnabled ? useStore.getState().waitScope : '')
 
   useEffect(() => {
     // ── Timed click-to-play (shared by both engines) ─────────────────────────
@@ -553,6 +698,9 @@ export function useAudioEngine() {
       const bpmChanged = state.bpm !== prevBpmRef.current
       const transposeChanged = (state.detectedKey?.transpose ?? 0) !== prevTransposeRef.current
       const tracksChanged = state.tracks !== prevTracksRef.current
+      const waitSig = state.waitModeEnabled ? state.waitScope : ''
+      const waitChanged = waitSig !== prevWaitSigRef.current
+      prevWaitSigRef.current = waitSig
 
       prevStateRef.current = ps
       prevBpmRef.current = state.bpm
@@ -575,19 +723,45 @@ export function useAudioEngine() {
           .catch(console.error)
           .finally(() => { schedulingRef.current = false })
       } else if (ps === 'paused' && pp === 'playing') {
-        try { _player?.pause() } catch {}
+        if (state.waitPausedAt != null && state.waitModeEnabled) {
+          // Wait Mode pause — a legato one. The JZZ player's pause() sends an
+          // all-sound-off burst (CC 120+121 on every channel) a tick later,
+          // straight through _emit() — the player filter never sees it — so
+          // the player is disconnected first and the burst goes nowhere.
+          // What's ringing keeps ringing: the accompaniment tails end at
+          // their musical ends (scheduleWaitTails) and the player's own keys
+          // (this channel 15 / clicks on 14) ring until their note-offs.
+          // The player itself is discarded on resume anyway.
+          _waitSoft = true
+          _waitSoftPauses++
+          scheduleWaitTails()
+          try { _player?.disconnect() } catch {}
+          try { _player?.pause() } catch {}
+        } else {
+          _waitSoft = false
+          try { _player?.pause() } catch {}
+        }
         clearLightSchedule(); clearAllKeys()
       } else if (ps === 'stopped' && pp !== 'stopped') {
         stopAudio()
-      } else if (ps === 'playing' && (bpmChanged || transposeChanged)) {
+      } else if (ps === 'playing' && (bpmChanged || transposeChanged || waitChanged)) {
         // BPM/transpose change requires a full rebuild (tempo/pitch affects note timing)
         if (schedulingRef.current) return
         schedulingRef.current = true
         buildPlayer(state.currentTime)
         schedulingRef.current = false
       } else if (ps === 'playing' && tracksChanged) {
-        // Mute/solo/visible changed — update live filter + lighting without rebuilding player
-        updateMutedChannels()
+        // Mute/solo/visible changed — update live filter + lighting without rebuilding player.
+        // Wait Mode bakes the practised part out of the played bytes, so with
+        // it on a change to what the roll shows needs the rebuild instead.
+        if (state.waitModeEnabled) {
+          if (schedulingRef.current) return
+          schedulingRef.current = true
+          buildPlayer(state.currentTime)
+          schedulingRef.current = false
+        } else {
+          updateMutedChannels()
+        }
       }
     })
     return () => { unsub(); stopAudio() }

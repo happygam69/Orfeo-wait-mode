@@ -1,6 +1,7 @@
 import { useEffect, useRef, useCallback } from 'react'
 import { useStore } from '../store'
 import { startCountIn } from '../utils/countInRunner'
+import { waitFollowLive } from '../utils/waitMode'
 
 export function usePlayback() {
   const rafRef = useRef<number | null>(null)
@@ -29,7 +30,7 @@ export function usePlayback() {
 
     const tick = () => {
       if (!isRunningRef.current) return
-      const { playbackState, midi } = useStore.getState()
+      const { playbackState, midi, waitModeEnabled, waitFollowPace } = useStore.getState()
       if (playbackState !== 'playing') { stopRaf(); return }
 
       const player = (window as any).__orfeoPlayer
@@ -72,9 +73,14 @@ export function usePlayback() {
         } catch {}
       }
 
-      // Fallback: performance.now() based clock
+      // Fallback: performance.now() based clock. Wait Mode's Follow my
+      // pace slows (or hurries) the clock with the accompaniment the Samples
+      // engine scheduled at the same followed ratio — the roll and the wait
+      // points stay on the music. The GM engine needs none of this: its
+      // clock above syncs from the player itself, speed and all.
+      const follow = (waitModeEnabled && waitFollowPace) ? waitFollowLive() : 1
       const elapsed = (performance.now() - fallbackStartPerfRef.current) / 1000
-      const newTime = fallbackStartTimeRef.current + elapsed * ratioRef.current
+      const newTime = fallbackStartTimeRef.current + elapsed * ratioRef.current * follow
       const duration = midi?.duration ?? 0
       const { loopRegionActive, loopStart, loopEnd } = useStore.getState()
 

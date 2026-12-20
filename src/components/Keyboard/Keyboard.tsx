@@ -1,5 +1,7 @@
 import React, { useMemo, useCallback, useState, useEffect, useRef } from 'react'
 import { useStore, playbarOn } from '../../store'
+import { waitNotePressed, waitWrongInsteadOfSound } from '../../hooks/useWaitMode'
+import { playWrongNoteSound } from '../../utils/wrongNoteSound'
 import { isBlackKey } from '../../utils/midiParser'
 import { getNoteLabel, getNoteName, noteLabelText, resolveSa } from '../../utils/noteNames'
 import { detectChord, detectChordWithInversion, inversionForKnownChord, formatInversionDisplay, localizeChord, ordinalSuffix, buildCompactVoicing } from '../../utils/chordDetection'
@@ -31,6 +33,7 @@ const CHORD_HOLD_MS = 1600
 // on every playback tick while it's off or playing (see the currentTime
 // comment further down for why that matters here).
 const EMPTY_SOUNDING: SoundingNote[] = []
+const EMPTY_WAIT_SET: Set<number> = new Set()
 
 // ── Resolve current chord index: last event whose time <= currentTime ─────────
 function resolveCurrentIndex(seq: { displayTime: number }[], currentTime: number): number {
@@ -519,6 +522,19 @@ export default function Keyboard() {
     return merged
   }, [activeKeyColors, lockedColors, explorerKeyColors, reflectColors])
 
+  // ── Wait Mode: the keys Orfeo is paused for. The ones not yet played pulse
+  // amber — with the notes waiting just above them on the roll, what is still
+  // missing is always visible; a played key stops pulsing and keeps whatever
+  // light the press itself gave it. ──
+  const waitTargets = useStore((s) => s.waitTargetKeys)
+  const waitHits = useStore((s) => s.waitHitKeys)
+  const waitPending = useMemo(() => {
+    if (waitTargets.size === 0) return EMPTY_WAIT_SET
+    const p = new Set<number>()
+    waitTargets.forEach(k => { if (!waitHits.has(k)) p.add(k) })
+    return p
+  }, [waitTargets, waitHits])
+
   const getColor = (midi: number): string | null => {
     if (!allActiveKeys.has(midi)) return null
     const from = foldedFrom.get(midi)
@@ -628,12 +644,22 @@ export default function Keyboard() {
     } else {
       if (lockedKeys.size > 0) clearLockedKeys()
       const playNote = (window as any).__orfeoPlayNote
-      if (isGlissando) {
+      // Wait Mode's wrong-note sound: a key Orfeo is not waiting for plays
+      // the soft thud instead of the clicked key's own note (Settings ›
+      // Practice). The wrong press is never sounded here — waitNotePressed
+      // below paints the red.
+      if (waitWrongInsteadOfSound(midi)) {
+        playWrongNoteSound(useStore.getState().masterVolume)
+      } else if (isGlissando) {
         lightGlissandoKey(midi)
         if (playNote) playNote(midi, 0.7, 60, undefined, false)
       } else {
         if (playNote) playNote(midi, 0.7, 500)
       }
+      // Wait Mode: a clicked key counts towards the waited-for notes, the
+      // same as a key on a real MIDI keyboard (after playNote's own light,
+      // so a wrong key can flash red over the click's amber).
+      waitNotePressed(midi, false)
     }
   }, [lockedKeys, lockedColors, noteNaming, accidentals, chordNamingStyle, setLockedKeysStore, clearLockedKeys, lightGlissandoKey, chordExplorerOpen, scaleExplorerOpen])
 
@@ -1003,7 +1029,7 @@ export default function Keyboard() {
           {whiteKeys.map((k, i) => {
             const ratio = keyRatios[k.midi - min]
             if (!ratio || ratio.x >= 1 || ratio.x + ratio.width <= 0) return null
-            const color = getColor(k.midi)
+            const color = waitPending.has(k.midi) ? 'var(--text-amber)' : getColor(k.midi)
             const hand = getHardwareHand(k.midi)
             const colorHand = showHandLetters ? getColorHand(color) : null
             const locked = lockedKeys.has(k.midi)
@@ -1014,6 +1040,7 @@ export default function Keyboard() {
             return (
               <div
                 key={k.midi}
+                className={waitPending.has(k.midi) ? 'orfeo-wait-pulse' : undefined}
                 // preventDefault suppresses the browser's implicit "focus this
                 // element" default action for mouse clicks specifically —
                 // keyboard Tab-navigation (and its focus-visible amber ring)
@@ -1097,13 +1124,14 @@ export default function Keyboard() {
             if (!ratio || ratio.x >= 1 || ratio.x + ratio.width <= 0) return null
             const leftPct  = ratio.x * 100
             const widthPct = ratio.width * 100
-            const color = getColor(k.midi)
+            const color = waitPending.has(k.midi) ? 'var(--text-amber)' : getColor(k.midi)
             const hand = getHardwareHand(k.midi)
             const colorHand = showHandLetters ? getColorHand(color) : null
             const locked = lockedKeys.has(k.midi)
             return (
               <div
                 key={k.midi}
+                className={waitPending.has(k.midi) ? 'orfeo-wait-pulse' : undefined}
                 // preventDefault suppresses the browser's implicit "focus this
                 // element" default action for mouse clicks specifically —
                 // keyboard Tab-navigation (and its focus-visible amber ring)

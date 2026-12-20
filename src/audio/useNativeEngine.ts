@@ -17,6 +17,7 @@ import { programTimeline } from './programTimeline'
 import { volumeRatio } from './songVolume'
 import type { ControlEvent, ParsedTrack } from '../types'
 import { isShown } from '../utils/trackShown'
+import { waitMutesNote, isDrumTrack } from '../utils/waitMode'
 import { clickBeats } from '../utils/clickBeats'
 
 // Brings Native to the Studio engine's loudness at the same master volume.
@@ -104,15 +105,23 @@ export function nativeLivePiano() {
 // ── Song → one flat, time-sorted event list for the engine ──────────────────
 function sendSong() {
   const midi = activeMidiData()
-  const { tracks } = useStore.getState()
+  const s = useStore.getState()
+  const { tracks } = s
   if (!midi) { nativeCall('loadSong', new Float64Array(0), new Uint16Array(0), new Uint8Array(0), 0, 0); return }
+  // Wait Mode: the practised part is the player's — left out of the song the
+  // engine plays (same rule as the other engines, utils/waitMode.ts)
+  const hasSolo = tracks.some(t => t.solo)
   type E = [time: number, order: number, track: number, s: number, d1: number, d2: number]
   const ev: E[] = []
   let trackCount = 0
   for (const t of midi.tracks) {
     const ch = t.channel & 0x0f
     trackCount = Math.max(trackCount, t.index + 1)
+    const ts = tracks.find(x => x.index === t.index)
+    const waitShown = !!ts && isShown(ts, hasSolo)
+    const isDrum = isDrumTrack(t)
     for (const n of t.notes) {
+      if (waitMutesNote(waitShown, n, s.waitScope, s.waitModeEnabled, isDrum)) continue
       const vel = Math.max(1, Math.min(127, Math.round(n.velocity * 127)))
       ev.push([n.time, 2, t.index, 0x90 | ch, n.midi, vel])
       ev.push([n.time + Math.max(n.duration, 0.04), 0, t.index, 0x80 | ch, n.midi, 0])
@@ -267,6 +276,9 @@ function refillVisuals() {
     let c = v.cursors.get(t.index) ?? t.notes.length
     while (c < t.notes.length && t.notes[c].time < target) {
       const n = t.notes[c++]
+      // Wait Mode: the player's own notes never sound, so never light either
+      const ws = useStore.getState()
+      if (waitMutesNote(true, n, ws.waitScope, ws.waitModeEnabled, isDrumTrack(t))) continue
       const delay = Math.max(0, (n.time - now()) / v.ratio * 1000) + latencyMs
       const dur = Math.max(n.duration / v.ratio * 1000, 40)
       const key = n.midi + v.transpose
@@ -317,11 +329,22 @@ export function useNativeEngine() {
       if (s.audioEngine !== 'native' || !isNativeRunning()) return
 
       if (s.midi !== p.midi) { sendSong(); sendSongClicks(); if (s.playbackState !== 'playing') nativeCall('seek', s.currentTime) }
+      // Wait Mode: which notes are the player's changed — the song the engine
+      // holds changes with them, keeping its place
+      if ((s.waitModeEnabled ? s.waitScope : '') !== (p.waitModeEnabled ? p.waitScope : '')) resendSongKeepingPlace()
       if (s.metronomeEnabled !== p.metronomeEnabled || s.metronomeVolume !== p.metronomeVolume) sendMetronome()
       if (s.selectedSoundfont !== p.selectedSoundfont) { void startEngine(); return }
       if (s.masterVolume !== p.masterVolume) nativeCall('setMasterGain', s.masterVolume * NATIVE_BOOST)
       if (s.masterCompEnabled !== p.masterCompEnabled || s.masterCompPreset !== p.masterCompPreset) nativeCall('setCompressor', s.masterCompEnabled, s.masterCompPreset)
-      if (tracksChanged) sendTrackState(s.tracks)
+      if (tracksChanged) {
+        // Wait Mode bakes the practised part into the song the engine holds
+        // (sendSong's waitMutesNote filter), so an eye/mute/solo toggled
+        // mid-practice re-sends it, keeping its place — the same rule the
+        // other engines rebuild for. Mixer state alone (below) would leave
+        // the engine playing the old, stale strip.
+        if (s.waitModeEnabled) resendSongKeepingPlace()
+        else sendTrackState(s.tracks)
+      }
       // instruments chosen in the track panel
       if (s.tracks !== p.tracks) {
         const midi = activeMidiData()

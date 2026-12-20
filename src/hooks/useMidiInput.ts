@@ -30,6 +30,8 @@ import { nativeLivePiano } from '../audio/useNativeEngine'
 import { fitKeyboard, type KeyRange } from '../utils/keyboardRange'
 import { isLightEcho } from '../utils/keyLightEcho'
 import { t } from '../utils/i18n'
+import { waitNotePressed, waitNoteReleased, waitWrongInsteadOfSound } from './useWaitMode'
+import { playWrongNoteSound } from '../utils/wrongNoteSound'
 
 const HARDWARE_COLOR = 'var(--text-amber)'
 
@@ -161,15 +163,25 @@ function noteOn(key: string, note: number, raw: number, stamp: number, t0: numbe
   }
   _lastOn.set(id, t0)
   const vel = shapeVelocity(raw, s)
-  soundOn(note, vel)
+  // Wait Mode's wrong-note sound: a key Orfeo is not waiting for plays the
+  // soft thud instead of its own note (Settings › Practice) — the mistake
+  // is heard without the wrong note of the piece ever sounding. The red
+  // flash comes from waitNotePressed below, as ever.
+  if (waitWrongInsteadOfSound(note)) playWrongNoteSound(useStore.getState().masterVolume)
+  else soundOn(note, vel)
   recordNote(stamp, t0, performance.now(), note, vel, key)
   heldBy(key).add(note)
   lightOn(note)
   _played.add(key)
   setActive(key)
+  // Wait Mode: this key may be the one Orfeo is paused for. Last, after
+  // lightOn, so a wrong key can flash red over the hardware amber.
+  waitNotePressed(note, true)
 }
 
 function noteOff(key: string, note: number) {
+  // Wait Mode first: 'all together' stops counting a key once it is let go
+  waitNoteReleased(note)
   const id = `${key}:${note}`
   const sw = _swallow.get(id)
   if (sw) { if (sw > 1) _swallow.set(id, sw - 1); else _swallow.delete(id); return }

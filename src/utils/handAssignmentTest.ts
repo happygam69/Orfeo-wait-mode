@@ -28,6 +28,7 @@ export function runHandAssignmentTest(): number {
   testHandNamedStaves()
   testSameRegisterPartsOnOneChannel()
   testThreeTracksOnOneChannelAreNotGuessedIntoStaves()
+  testUnnamedStavesOnSeparateChannels()
   testKeptNotesAreLeftAlone()
   return failures
 }
@@ -208,6 +209,29 @@ function testSameRegisterPartsOnOneChannel(): void {
 function testThreeTracksOnOneChannelAreNotGuessedIntoStaves(): void {
   const a = [72].map(p => n(p, 0)), b = [60].map(p => n(p, 0)), c = [48].map(p => n(p, 0))
   check(findStavePairs([track('', 0, a), track('', 0, b), track('', 0, c)]).length === 0, 'three tracks on one channel were paired')
+}
+
+// ── A two-staff export that wrote no names at all: each hand its own track
+// and its own channel (the shape of the demo Mozart Rondo Alla Turca — two
+// unnamed piano tracks on channels 0 and 1, 22 semitones apart, never
+// doubling). The staves are still found, so a Wait Mode hand scope never
+// waits on the other hand's — visually blue — notes. Same register apart,
+// or different families: still not staves, same guards as ever. ──────────
+function testUnnamedStavesOnSeparateChannels(): void {
+  const upper = [72, 74, 76, 77, 79].map((p, i) => n(p, i))
+  const lower = [48, 55, 52, 59, 55].map((p, i) => n(p, i))
+  const tracks = [track('', 0, upper), track('', 1, lower)]
+  check(JSON.stringify(findStavePairs(tracks)) === JSON.stringify([{ upper: 0, lower: 1 }]),
+    'two unnamed piano tracks on separate channels are one piano\'s staves')
+  const hands = handOf(assignHandsByTrack(tracks))
+  check(upper.every(x => hands.get(x) === 'R') && lower.every(x => hands.get(x) === 'L'),
+    'unnamed staves were split note by note')
+  // same register on separate channels: two parts, not one piano's hands
+  const a = [64, 67, 69, 71, 72].map((p, i) => n(p, i))
+  const b = [62, 65, 67, 69, 70].map((p, i) => n(p, i + 0.5))
+  check(findStavePairs([track('', 2, a), track('', 3, b)]).length === 0, 'same-register unnamed tracks were paired')
+  // unnamed tracks of different families: never one instrument
+  check(findStavePairs([track('', 0, upper), track('', 1, lower, 'organ')]).length === 0, 'piano and organ were paired without names')
 }
 
 // ── Notes whose hand is already settled are left out of the result ─────────
