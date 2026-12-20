@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://happygam69.github.io/Orfeo-wait-mode/sitemap.xml
